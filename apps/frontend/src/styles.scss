@@ -1,0 +1,120 @@
+/* Global reset + base */
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  background: #0b1020;
+  color: #e8ecff;
+}
+
+/* Simple design tokens */
+:root {
+  --card: rgba(255, 255, 255, 0.06);
+  --card-2: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.12);
+  --text-dim: rgba(232, 236, 255, 0.7);
+  --accent: #7c5cff;
+  --accent-2: #22c55e;
+  --danger: #ff5c7a;
+}
+
+/* Links */
+a {
+  color: #b9b0ff;
+  text-decoration: none;
+}
+a:hover { text-decoration: underline; }
+
+/* Card layout */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 18px;
+  backdrop-filter: blur(12px);
+}
+
+/* Form controls */
+label {
+  display: block;
+  margin: 10px 0 6px;
+  color: var(--text-dim);
+  font-size: 14px;
+}
+
+input {
+  width: 100%;
+  padding: 12px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.25);
+  color: #e8ecff;
+  outline: none;
+}
+input:focus {
+  border-color: rgba(124, 92, 255, 0.7);
+  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.15);
+}
+
+/* Buttons */
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(124, 92, 255, 0.35);
+  background: rgba(124, 92, 255, 0.18);
+  color: #e8ecff;
+  padding: 10px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+button:hover { background: rgba(124, 92, 255, 0.26); }
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Small helpers */
+.muted { color: var(--text-dim); }
+.error { color: var(--danger); }
+.success { color: var(--accent-2); }
+hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 16px 0;
+}
+/* Toast */
+.toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9999;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(0,0,0,0.65);
+  backdrop-filter: blur(10px);
+  font-weight: 800;
+}
+
+/* Skeleton shimmer */
+.skeleton {
+  border-radius: 14px;
+  background: rgba(255,255,255,0.08);
+  position: relative;
+  overflow: hidden;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+  animation: shimmer 1.1s infinite;
+}
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}

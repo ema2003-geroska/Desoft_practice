@@ -1,0 +1,616 @@
+import { CommonModule } from '@angular/common';
+import { Component, OnDestroy, OnInit, computed, signal, ElementRef, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
+import { getParticipantId } from '../core/participant-id';
+import { PollApiService } from '../core/poll-api.service';
+import { RealtimeService } from '../core/realtime.service';
+import { SessionApiService } from '../core/session-api.service';
+import { ResultsChartComponent } from '../shared/results-chart.component';
+import { ResultsPieComponent } from '../shared/results-pie.component';
+
+type ResultRow = { optionId: string; text: string; count: number; percent: number };
+
+@Component({
+  standalone: true,
+  selector: 'app-presenter',
+  imports: [CommonModule, ResultsChartComponent, ResultsPieComponent],
+  styles: [`
+    .page {
+      min-height: 100vh;
+      padding: 26px;
+      background: radial-gradient(1200px 600px at 20% 10%, rgba(124,92,255,0.25), transparent),
+                  radial-gradient(900px 500px at 80% 20%, rgba(34,197,94,0.16), transparent),
+                  #070b16;
+      color: #e8ecff;
+    }
+
+    .top {
+      display:flex;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .brand { font-weight: 900; font-size: 20px; letter-spacing: 0.3px; }
+    .meta { display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+
+    .chip {
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(0,0,0,0.25);
+      padding: 10px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .question {
+      font-size: 44px;
+      line-height: 1.08;
+      font-weight: 1000;
+      margin: 12px 0 18px;
+      max-width: 1100px;
+    }
+
+    .muted { opacity: 0.75; font-weight: 800; }
+
+    .toolbar {
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      margin: 10px 0 16px;
+      width: 100%;
+    }
+
+    .btn {
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.08);
+      color: #e8ecff;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      user-select: none;
+      transition: background .15s ease, border-color .15s ease, transform .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform:none; }
+
+    .btn.active {
+      border-color: rgba(124,92,255,0.80);
+      background: rgba(124,92,255,0.28);
+      box-shadow: 0 0 0 1px rgba(124,92,255,0.18) inset;
+    }
+
+    .sectionCard {
+      margin-top: 16px;
+      border:1px solid rgba(255,255,255,0.14);
+      border-radius:16px;
+      padding:14px;
+      background: rgba(255,255,255,0.06);
+    }
+
+    .participantsGrid {
+      margin-top: 10px;
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    }
+
+    .participantItem {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(0,0,0,0.22);
+      border: 1px solid rgba(255,255,255,0.10);
+      font-weight: 800;
+    }
+
+    .participantMeta {
+      font-size: 12px;
+      opacity: 0.7;
+      margin-top: 4px;
+      font-weight: 700;
+    }
+
+    .exportCard {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      border-radius: 18px;
+      padding: 16px;
+      margin-top: 16px;
+      box-sizing: border-box;
+    }
+
+    .exportHeader {
+      display:flex;
+      justify-content:space-between;
+      gap:16px;
+      align-items:flex-start;
+      flex-wrap:wrap;
+      margin-bottom:14px;
+    }
+
+    .exportMeta {
+      display:grid;
+      gap:6px;
+      justify-items:end;
+      text-align:right;
+      font-size: 13px;
+      font-weight: 800;
+      opacity: 0.82;
+    }
+
+    .exportTitle {
+      font-size: 42px;
+      line-height: 1.08;
+      font-weight: 1000;
+      margin: 0;
+      flex: 1 1 600px;
+      min-width: 280px;
+    }
+
+    .successMsg{
+      margin-top:10px;
+      color:#3ecf8e;
+      font-weight:700;
+     }
+  `],
+  template: `
+    <div class="page">
+      <div class="top">
+        <div class="brand">PulseLive • Presenter</div>
+
+        <div class="meta">
+          <span class="chip">Code: <b>{{ code() }}</b></span>
+          <span class="chip">Participants: <b>{{ realtime.participantCount() }}</b></span>
+          <span class="chip">@if (realtime.connected()) { Live } @else { Offline }</span>
+          @if (secondsLeft() !== null) {
+            <span class="chip">⏳ {{ secondsLeft() }}s</span>
+          }
+        </div>
+      </div>
+
+      @if (error()) {
+        <p style="color:#ff5c7a; font-weight:900;">{{ error() }}</p>
+      }
+
+      @if (poll()) {
+        <div #exportArea class="exportCard">
+         <div class="exportHeader">
+        <div class="exportTitle">{{ poll()!.question }}</div>
+        <div class="exportMeta">
+        <div><b>{{ formatExportDate(now()) }}</b></div>
+        </div>
+       </div>
+
+          <div class="toolbar">
+            <button
+              type="button"
+              class="btn"
+              [class.active]="chartType() === 'bar'"
+              (click)="chartType.set('bar')"
+            >
+              Bar
+            </button>
+
+            <button
+              type="button"
+              class="btn"
+              [class.active]="chartType() === 'pie'"
+              (click)="chartType.set('pie')"
+            >
+              Pie
+            </button>
+          </div>
+
+          @if (chartType() === 'bar') {
+            <app-results-chart [rows]="resultsForDisplay()"></app-results-chart>
+          } @else {
+            <app-results-pie [rows]="resultsForDisplay()"></app-results-pie>
+          }
+        </div>
+
+        <div class="sectionCard">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <b>Live participants</b>
+            <span class="muted">{{ participantsForDisplay().length }} connected</span>
+          </div>
+
+          @if (participantsForDisplay().length === 0) {
+            <p class="muted" style="margin-top:10px;">No participants connected yet…</p>
+          } @else {
+            <div class="participantsGrid">
+              @for (p of participantsForDisplay(); track p.participantId) {
+                <div class="participantItem">
+                  <div>{{ p.name }}</div>
+                  <div class="participantMeta">Joined {{ formatTimeOnly(p.joinedAt) }}</div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        @if (showComments()) {
+          <div class="sectionCard">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+              <b>Live comments</b>
+              <span class="muted">{{ comments().length }} total</span>
+            </div>
+
+            @if (comments().length === 0) {
+              <p class="muted" style="margin-top:10px;">No comments yet…</p>
+            } @else {
+              <div style="margin-top:10px; display:grid; gap:10px;">
+                @for (c of comments(); track c.createdAt + c.participantId) {
+                  <div style="padding:10px; border-radius:12px; background: rgba(0,0,0,0.22); border:1px solid rgba(255,255,255,0.10);">
+                    <div class="muted" style="font-size:12px;">
+                      {{ c.participantName || displayName(c.participantId) }} • {{ formatDateTime(c.createdAt) }}
+                    </div>
+                    <div style="font-weight:800; margin-top:4px;">{{ c.text }}</div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+          <button
+            type="button"
+            class="btn"
+            (click)="toggleComments()"
+            [disabled]="!pollId() || !isEnded()"
+          >
+            @if (showComments()) { Hide comments } @else { See comments }
+          </button>
+
+          <button
+            type="button"
+            class="btn"
+            (click)="shareResults()"
+            [disabled]="!pollId() || !pollEnded() || resultsShared()"
+          >
+            @if (!pollEnded()) { Share results }
+            @else if (resultsShared()) { ✅ Results shared }
+            @else { Share results }
+          </button>
+
+          <button
+            type="button"
+            class="btn"
+            (click)="exportAsPng()"
+            [disabled]="!isEnded() || exporting()"
+          >
+            @if (exporting()) { Exporting... } @else { Export PNG }
+          </button>
+
+          <button
+            type="button"
+            class="btn"
+            (click)="exportAsPdf()"
+            [disabled]="!isEnded() || exporting()"
+          >
+            @if (exporting()) { Exporting... } @else { Export PDF }
+          </button>
+            @if(pollEnded()){
+             <button class="btn" (click)="savePoll()"> Save Poll
+               </button>
+              }
+              @if(message()){
+               <p class="successMsg">{{message()}}</p>
+               }
+          <button type="button" class="btn" (click)="exit()">Exit</button>
+        </div>
+
+      } @else {
+        <p class="muted">Waiting for host to start a poll…</p>
+
+        <div class="sectionCard">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <b>Live participants</b>
+            <span class="muted">{{ participantsForDisplay().length }} connected</span>
+          </div>
+
+          @if (participantsForDisplay().length === 0) {
+            <p class="muted" style="margin-top:10px;">No participants connected yet…</p>
+          } @else {
+            <div class="participantsGrid">
+              @for (p of participantsForDisplay(); track p.participantId) {
+                <div class="participantItem">
+                  <div>{{ p.name }}</div>
+                  <div class="participantMeta">Joined {{ formatTimeOnly(p.joinedAt) }}</div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  `
+})
+export class PresenterPage implements OnInit, OnDestroy {
+  @ViewChild('exportArea') exportArea?: ElementRef<HTMLElement>;
+
+  code = signal('');
+  error = signal<string | null>(null);
+  participantId = signal('presenter-' + getParticipantId());
+  chartType = signal<'bar' | 'pie'>('bar');
+  exporting = signal(false);
+
+  poll = computed(() => this.realtime.activePoll());
+  pollId = computed(() => {
+    const p: any = this.poll();
+    return p ? String(p.id ?? p._id ?? '') : '';
+  });
+
+  results = computed(() => this.realtime.results() as { optionId: string; count: number }[]);
+  totalVotes = computed(() => this.results().reduce((s, r) => s + (r.count ?? 0), 0));
+
+  now = signal(Date.now());
+  private tick: any = null;
+
+  showComments = signal(false);
+  comments = computed(() => this.realtime.comments());
+  loadingComments = signal(false);
+
+  resultsShared = computed(() => this.realtime.resultsShared());
+  pollEnded = computed(() => (this.secondsLeft() ?? 1) <= 0);
+
+  participantsForDisplay = computed(() => {
+    return (this.realtime.participants() ?? [])
+      .filter(p => !String(p.participantId).startsWith('presenter-'))
+      .map(p => ({
+        participantId: String(p.participantId ?? ''),
+        name: String(p.name ?? '').trim() || 'Guest',
+        joinedAt: String(p.joinedAt ?? '')
+      }));
+  });
+
+  secondsLeft = computed(() => {
+    const p: any = this.poll();
+    const endsAt = p?.endsAt ? new Date(p.endsAt).getTime() : null;
+    if (!endsAt) return null;
+    const left = Math.ceil((endsAt - this.now()) / 1000);
+    return Math.max(0, left);
+  });
+
+  isEnded = computed(() => {
+    const p: any = this.poll();
+    if (!p) return false;
+    if (String(p.status ?? '') === 'ended') return true;
+    return this.secondsLeft() === 0;
+  });
+
+  resultsForDisplay = computed(() => {
+    const p: any = this.poll();
+    if (!p) return [];
+
+    const map = new Map<string, number>();
+    for (const r of this.results()) map.set(String(r.optionId), Number(r.count ?? 0));
+
+    const total = Math.max(1, this.totalVotes());
+
+    return (p.options ?? []).map((opt: any) => {
+      const id = String(opt._id);
+      const count = map.get(id) ?? 0;
+      const percent = Math.round((count / total) * 100);
+      return { optionId: id, text: String(opt.text ?? ''), count, percent } as ResultRow;
+    });
+  });
+
+  nameById = computed(() => {
+    const m = new Map<string, string>();
+    for (const p of this.realtime.participants()) {
+      m.set(p.participantId, p.name);
+    }
+    return m;
+  });
+
+  displayName = (participantId: string) =>
+    this.nameById().get(participantId) ?? participantId;
+  api: any;
+
+  formatDateTime(value: string) {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return value;
+
+    return d.toLocaleString([], {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  formatTimeOnly(value: string) {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  formatExportDate(value: number) {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleString([], {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  private safeFileBase() {
+    const q = String((this.poll() as any)?.question ?? 'poll-results')
+      .replace(/[^\w\s-]/g, '')
+      .trim()
+      .replace(/\s+/g, '-')
+      .slice(0, 50);
+
+    return `${this.code()}-${q || 'poll-results'}`;
+  }
+
+  async exportAsPng() {
+    if (!this.exportArea?.nativeElement) return;
+    if (!this.isEnded()) return;
+
+    this.exporting.set(true);
+    try {
+      const canvas = await html2canvas(this.exportArea.nativeElement, {
+        backgroundColor: '#0b1020',
+        scale: 2
+      });
+
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${this.safeFileBase()}.png`;
+      a.click();
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
+  async exportAsPdf() {
+    if (!this.exportArea?.nativeElement) return;
+    if (!this.isEnded()) return;
+
+    this.exporting.set(true);
+    try {
+      const canvas = await html2canvas(this.exportArea.nativeElement, {
+        backgroundColor: '#0b1020',
+        scale: 2
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+
+      const pdf = new jsPDF({
+        orientation: canvas.width >= canvas.height ? 'landscape' : 'portrait',
+        unit: 'px',
+        format: [canvas.width, canvas.height]
+      });
+
+      pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+      pdf.save(`${this.safeFileBase()}.pdf`);
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+  savePoll(){
+
+ const token = localStorage.getItem('token');
+
+ if(!token){
+
+  const currentUrl = this.router.url;
+
+  this.router.navigate(
+    ['/auth'],
+    { queryParams:{ redirect: currentUrl } }
+  );
+
+  return;
+ }
+
+ this.savePollRequest();
+
+}
+message = signal<string | null>(null);
+
+async savePollRequest(){
+
+ try{
+
+ const id = this.pollId();
+
+ if(!id) return;
+
+ await this.pollApi.savePoll(id);
+
+ this.message.set('✅ Poll saved to your profile');
+
+ }catch(e){
+ console.error(e);
+ }
+
+}
+
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    public realtime: RealtimeService,
+    private sessionApi: SessionApiService,
+    private pollApi: PollApiService
+  ) {}
+
+  async ngOnInit() {
+    const code = String(this.route.snapshot.paramMap.get('code') ?? '').toUpperCase();
+    this.code.set(code);
+
+    try {
+      await this.sessionApi.getSession(code);
+
+      this.realtime.joinSession(code, this.participantId());
+
+      const data = await this.pollApi.getActivePoll(code);
+      this.realtime.activePoll.set(data?.poll ?? null);
+
+      this.tick = setInterval(() => this.now.set(Date.now()), 250);
+
+      const previewId = String(this.route.snapshot.queryParamMap.get('pollId') ?? '').trim();
+      if (previewId && !this.realtime.activePoll()) {
+        const poll = await this.pollApi.getPoll(code, previewId);
+        this.realtime.activePoll.set(poll);
+      }
+    } catch (e: any) {
+      this.error.set(e?.message ?? 'Session not found');
+    }
+  }
+
+  async toggleComments() {
+    this.showComments.set(!this.showComments());
+
+    if (!this.showComments()) return;
+
+    if (this.realtime.comments().length === 0 && this.pollId()) {
+      this.loadingComments.set(true);
+      try {
+        const data = await this.pollApi.getComments(this.code(), this.pollId());
+        this.realtime.comments.set(data?.comments ?? []);
+      } finally {
+        this.loadingComments.set(false);
+      }
+    }
+  }
+
+  async shareResults() {
+    const pid = this.pollId();
+    if (!pid) return;
+    if (!this.isEnded()) return;
+    if (this.resultsShared()) return;
+
+    try {
+      await this.pollApi.shareResults(this.code(), pid);
+      this.realtime.resultsShared.set(true);
+    } catch {
+      // optional toast
+    }
+  }
+
+  ngOnDestroy() {
+    if (this.tick) clearInterval(this.tick);
+    this.realtime.leaveSession();
+  }
+
+  exit() {
+    this.router.navigate(['/']);
+  }
+}

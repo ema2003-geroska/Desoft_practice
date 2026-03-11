@@ -1,0 +1,14 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: pulselive_mongo
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: pulselive
+      MONGO_INITDB_ROOT_PASSWORD: pulselive
+    volumes:
+      - pulselive_mongo:/data/db
+
+volumes:
+  pulselive_mongo:

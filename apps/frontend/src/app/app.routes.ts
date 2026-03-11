@@ -1,0 +1,26 @@
+import { Routes } from '@angular/router';
+import { HostCreateSessionPage } from './pages/host-create-session.page';
+import { JoinPage } from './pages/join.page';
+import { RoomPage } from './pages/room.page';
+import { PresenterPage } from './pages/presenter.page';
+import { PollBuilderPage } from './pages/poll-builder.page';
+import { HostSharePage } from './pages/host-share.page';
+import { LandingPage } from './pages/landing.page';
+import { AuthPage } from './pages/auth.page';
+import { DashboardPage } from './pages/dashboard.page';
+import { LoginPage } from './pages/login.page';
+import { RegisterPage } from './pages/register.page';
+
+export const routes: Routes = [
+  { path: '', component: LandingPage },
+  { path: 'host', component: HostCreateSessionPage },
+  { path: 'join', component: JoinPage },
+  { path: 's/:code', component: RoomPage },
+  { path: 'presenter/:code', component: PresenterPage },
+  { path: 'host/:code/poll', component: PollBuilderPage },
+  { path: 'host/:code/share', component: HostSharePage },
+  {path: 'auth', loadComponent:()=>AuthPage},
+  {path: 'dashboard', loadComponent:()=>DashboardPage},
+  {path: 'auth/login', loadComponent:()=>LoginPage},
+  {path: 'auth/register', loadComponent:()=>RegisterPage}
+];
