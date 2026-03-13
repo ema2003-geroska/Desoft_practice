@@ -19,8 +19,9 @@ export const routes: Routes = [
   { path: 'presenter/:code', component: PresenterPage },
   { path: 'host/:code/poll', component: PollBuilderPage },
   { path: 'host/:code/share', component: HostSharePage },
-  {path: 'auth', loadComponent:()=>AuthPage},
-  {path: 'dashboard', loadComponent:()=>DashboardPage},
+  { path:'dashboard',
+    loadComponent:()=>import('./pages/dashboard.page').then(m=>m.DashboardPage)},
   {path: 'auth/login', loadComponent:()=>LoginPage},
-  {path: 'auth/register', loadComponent:()=>RegisterPage}
+  {path: 'auth/register', loadComponent:()=>RegisterPage},
+  { path: '**', redirectTo: '' }
 ];

@@ -379,24 +379,5 @@ router.get('/sessions/:code/active-poll', async (req, res) => {
 
   return res.json({ ok: true });
 });
-
-  // -------------------------
-  // Share results (presenter-controlled)
-  // -------------------------
-  router.post('/sessions/:code/polls/:pollId/share-results', async (req, res) => {
-    const code = String(req.params.code ?? '').trim().toUpperCase();
-    const pollId = String(req.params.pollId ?? '').trim();
-
-    const poll: any = await PollModel.findOne({ _id: pollId, sessionCode: code });
-    if (!poll) return res.status(404).json({ message: 'Poll not found for session' });
-
-    poll.resultsShared = true;
-    await poll.save();
-
-    io.to(roomName(code)).emit('results_shared', { pollId: String(poll._id) });
-
-    return res.json({ ok: true });
-  });
-
   return router;
 }

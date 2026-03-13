@@ -1,0 +1,58 @@
+/* GLOBAL PAGE LAYOUT */
+
+body{
+margin:0;
+min-height:100vh;
+font-family: Inter, system-ui, sans-serif;
+color:white;
+
+/* SaaS gradient background */
+background:
+radial-gradient(circle at 20% 30%, rgba(124,92,255,0.25), transparent 40%),
+radial-gradient(circle at 80% 70%, rgba(111,211,255,0.25), transparent 40%),
+#0b1020;
+}
+
+/* App container */
+
+.page{
+width:100%;
+max-width:1200px;
+margin:auto;
+padding:40px 20px;
+}
+
+/* Centered page */
+
+.pageCenter{
+min-height:100vh;
+display:flex;
+align-items:center;
+justify-content:center;
+flex-direction:column;
+padding:20px;
+}
+
+/* Card system */
+
+.card{
+background:rgba(255,255,255,0.06);
+border:1px solid rgba(255,255,255,0.12);
+border-radius:20px;
+backdrop-filter:blur(14px);
+padding:24px;
+}
+
+/* Mobile responsiveness */
+
+@media(max-width:768px){
+
+.page{
+padding:20px 14px;
+}
+
+.card{
+padding:18px;
+}
+
+}

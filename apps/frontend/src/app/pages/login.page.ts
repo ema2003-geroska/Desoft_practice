@@ -8,6 +8,7 @@ import { RouterModule } from '@angular/router';
  standalone:true,
  imports:[CommonModule, RouterModule],
  template:`
+ <div class="pageCenter">
  <div class="authHeader">
 
 <div class="pulseLogo">PulseLive</div>
@@ -52,15 +53,17 @@ Don't have an account?
 }
 
 </form>
+</div>
 `,
 styles:[`
-.authPage{
+.pageCenter{
 min-height:100vh;
 display:flex;
+flex-direction:column;
 align-items:center;
 justify-content:center;
-flex-direction:column;
 gap:20px;
+padding:20px;
 text-align:center;
 }
 
@@ -69,7 +72,7 @@ margin-bottom:10px;
 }
 
 .pulseLogo{
-font-size:32px;
+font-size:34px;
 font-weight:900;
 background:linear-gradient(90deg,#7c5cff,#6fd3ff);
 -webkit-background-clip:text;
@@ -84,6 +87,7 @@ margin-top:4px;
 
 .card{
 width:360px;
+max-width:90%;
 padding:30px;
 border-radius:20px;
 background:rgba(255,255,255,0.06);
@@ -182,4 +186,6 @@ async login(){
 goBack(){
     this.router.navigate(['/']);
 }
+
+
 }

@@ -9,6 +9,7 @@ import { RealtimeService } from '../core/realtime.service';
 import { SessionApiService } from '../core/session-api.service';
 import { ResultsChartComponent } from '../shared/results-chart.component';
 import { ResultsPieComponent } from '../shared/results-pie.component';
+import { AuthApiService } from '../core/auth-api.service';
 
 type ResultRow = { optionId: string; text: string; count: number; percent: number };
 
@@ -412,8 +413,7 @@ export class PresenterPage implements OnInit, OnDestroy {
   });
 
   displayName = (participantId: string) =>
-    this.nameById().get(participantId) ?? participantId;
-  api: any;
+  this.nameById().get(participantId) ?? participantId;
 
   formatDateTime(value: string) {
     const d = new Date(value);
@@ -504,23 +504,25 @@ export class PresenterPage implements OnInit, OnDestroy {
       this.exporting.set(false);
     }
   }
-  savePoll(){
+savePoll(){
 
- const token = localStorage.getItem('token');
+const id = this.pollId();
 
- if(!token){
+if(!id) return;
 
-  const currentUrl = this.router.url;
+if(!this.authApi.isLoggedIn()){
 
-  this.router.navigate(
-    ['/auth'],
-    { queryParams:{ redirect: currentUrl } }
-  );
+localStorage.setItem('pendingPoll', id);
 
-  return;
- }
+this.router.navigate(['/auth/login'],{
+queryParams:{ redirect: this.router.url }
+});
 
- this.savePollRequest();
+return;
+
+}
+
+this.savePollRequest();
 
 }
 message = signal<string | null>(null);
@@ -543,13 +545,14 @@ async savePollRequest(){
 
 }
 
-  constructor(
-    private route: ActivatedRoute,
-    private router: Router,
-    public realtime: RealtimeService,
-    private sessionApi: SessionApiService,
-    private pollApi: PollApiService
-  ) {}
+ constructor(
+  private route: ActivatedRoute,
+  private router: Router,
+  public realtime: RealtimeService,
+  private sessionApi: SessionApiService,
+  private pollApi: PollApiService,
+  private authApi: AuthApiService
+) {}
 
   async ngOnInit() {
     const code = String(this.route.snapshot.paramMap.get('code') ?? '').toUpperCase();
@@ -573,6 +576,18 @@ async savePollRequest(){
     } catch (e: any) {
       this.error.set(e?.message ?? 'Session not found');
     }
+    
+   const pending = localStorage.getItem('pendingPoll');
+
+   if(pending){
+
+   await this.authApi.savePoll(pending);
+
+   localStorage.removeItem('pendingPoll');
+
+   alert('Poll saved to your profile');
+
+}
   }
 
   async toggleComments() {

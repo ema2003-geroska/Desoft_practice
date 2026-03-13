@@ -2,12 +2,14 @@ import { Component, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import Chart from 'chart.js/auto';
 import { Router } from '@angular/router';
+import { AuthApiService } from '../core/auth-api.service';
 
 @Component({
  standalone: true,
  imports: [CommonModule],
  template: `
 
+<div class="page">
 <div class="dashboard">
 
 <h1>My Polls</h1>
@@ -102,6 +104,7 @@ Create your first poll
 
 }
 
+</div>
 </div>
 `,
 styles: [`
@@ -314,7 +317,6 @@ cursor:pointer;
 export class DashboardPage implements OnInit {
 
 polls = signal<any[]>([]);
-    router: any;
 
 async ngOnInit(){
 
@@ -329,9 +331,12 @@ async ngOnInit(){
  const data = await res.json();
 
  this.polls.set(data.polls);
+ this.renderCharts();
 
 }
 constructor(
+  private router: Router,
+  private authApi: AuthApiService
 ){}
 
 viewPoll(id:string){
@@ -390,7 +395,10 @@ goBack(){
 }
 
 logout(){
-localStorage.removeItem('token');
+
+this.authApi.logout();
+
 this.router.navigate(['/auth/login']);
+
 }
 }
