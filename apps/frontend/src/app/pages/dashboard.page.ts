@@ -1,6 +1,7 @@
 import { Component, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import Chart from 'chart.js/auto';
+import { Router } from '@angular/router';
 
 @Component({
  standalone: true,
@@ -330,6 +331,8 @@ async ngOnInit(){
  this.polls.set(data.polls);
 
 }
+constructor(
+){}
 
 viewPoll(id:string){
  this.router.navigate(['/dashboard/poll',id]);
@@ -379,7 +382,7 @@ formatDate(date:string){
 }
 
 createPoll(){
-this.router.navigate(['/host']);
+this.router.navigate(['/create']);
 }
 
 goBack(){
@@ -388,6 +391,6 @@ goBack(){
 
 logout(){
 localStorage.removeItem('token');
-this.router.navigate(['/']);
+this.router.navigate(['/auth/login']);
 }
 }
