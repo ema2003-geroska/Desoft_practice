@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import Chart from 'chart.js/auto';
 import { Router } from '@angular/router';
 import { AuthApiService } from '../core/auth-api.service';
+import { PollApiService } from '../core/poll-api.service';
 
 @Component({
  standalone: true,
@@ -10,232 +11,139 @@ import { AuthApiService } from '../core/auth-api.service';
  template: `
 
 <div class="page">
-<div class="dashboard">
+  <div class="dashboard">
 
-<h1>My Polls</h1>
+    <div class="topBar">
+      <h1>My Polls</h1>
 
-<div class="pollGrid">
+      <div class="topActions">
+        <button class="createBtn" (click)="createPoll()">+ New Poll</button>
+        <button class="logoutBtn" (click)="confirmLogout()">Logout</button>
+        <button class="exitBtn" (click)="confirmExit()">Exit</button>
+      </div>
+    </div>
 
-@for(poll of polls(); track poll._id){
+    @if(polls().length === 0){
 
-<div class="pollCard">
+      <div class="emptyState">
+        <h2>No polls yet</h2>
+        <p class="muted">Create your first interactive poll 🚀</p>
+        <button class="createBtn" (click)="createPoll()">Create Poll</button>
+      </div>
 
-<div class="pollHeader">
-<h3>{{poll.question}}</h3>
-<span class="sessionCode">Session: {{poll.sessionCode}}</span>
+    } @else {
+
+      <div class="pollGrid">
+
+        @for(poll of polls(); track poll._id){
+
+          <div class="pollCard">
+
+            <!-- HEADER -->
+            <div class="pollHeader">
+              <h3>{{poll.question}}</h3>
+              <span class="sessionCode">Session: {{poll.sessionCode}}</span>
+            </div>
+
+            <!-- OPTIONS -->
+            <div class="options">
+              @for(opt of poll.options; track opt.text){
+                <div class="optionRow">
+                 <span>{{opt.text}}</span>
+                 <div class="optionRight">
+                  <span>{{opt.votes || 0}}</span>
+                 </div>
+             <div class="progress">
+              <div 
+      class="progressFill"
+      [style.width.%]="getPercentage(opt.votes, poll.totalVotes)">
+    </div>
+  </div>
 </div>
+              }
+            </div>
 
-<canvas id="chart-{{poll._id}}" height="80"></canvas>
+            <!-- CHART -->
+            <canvas id="chart-{{poll._id}}" height="80"></canvas>
 
-<div class="pollStats">
+            <!-- COMMENTS -->
+            @if(poll.comments?.length){
+              <div class="comments">
+                <h4>Comments</h4>
+                @for(c of poll.comments; track c._id){
+                  <div class="comment">
+                    {{c.text}}
+                  </div>
+                }
+              </div>
+            }
 
-<div class="stat">
-<span class="statLabel">Votes</span>
-<b>{{poll.totalVotes}}</b>
-</div>
+            <!-- STATS -->
+            <div class="pollStats">
+              <div class="stat">
+                <span>Votes</span>
+                <b>{{poll.totalVotes}}</b>
+              </div>
+              <div class="stat">
+                <span>Participants</span>
+                <b>{{poll.participants}}</b>
+              </div>
+            </div>
 
-<div class="stat">
-<span class="statLabel">Participants</span>
-<b>{{poll.participants}}</b>
-</div>
+            <!-- ACTIONS -->
+            <div class="pollActions">
+              <button (click)="viewPoll(poll._id)">View</button>
+              <button (click)="exportPDF(poll._id)">Export</button>
+              <button class="deleteBtn" (click)="confirmDelete(poll._id)">
+              Delete
+             </button>
+            </div>
 
-</div>
+          </div>
 
-<div class="pollActions">
+        }
 
-<button (click)="viewPoll(poll._id)">
-View Results
-</button>
+      </div>
 
-<button (click)="exportPDF(poll._id)">
-Export PDF
-</button>
+    }
 
-</div>
+    <!-- CONFIRM MODAL -->
+    @if(showConfirm()){
+      <div class="modalBackdrop">
+        <div class="modal">
+          <h3>{{confirmMessage()}}</h3>
 
-</div>
+          <div class="modalActions">
+            <button class="yesBtn" (click)="handleConfirm()">Yes</button>
+            <button class="noBtn" (click)="closeConfirm()">No</button>
+          </div>
+        </div>
+      </div>
+    }
 
-}
-</div>
-<div class="dashboardHeader">
-
-<button class="logoutBtn" (click)="logout()">Logout</button>
-<button class="logout" (click)="logout()">Exit</button>
-</div>
-@if(polls().length === 0){
-
-<div class="emptyState">
-
-<div class="logoPulse">PulseLive</div>
-
-<h2>No polls yet</h2>
-
-<p class="muted">
-You haven't created any polls yet.
-Start engaging your audience in seconds.
-</p>
-
-<div class="actions">
-
-<button (click)="createPoll()">
-Create your first poll
-</button>
-
-<button (click)="goBack()">
-← Back
-</button>
-
-</div>
-
-</div>
-
-}
-@else{
-
-<div class="pollGrid">
-
-@for(p of polls(); track p._id){
-
-<!-- poll card -->
-
-}
-
-</div>
-
-}
-
-</div>
+  </div>
 </div>
 `,
 styles: [`
-
-.dashboard{
-padding:40px;
-max-width:1100px;
-margin:auto;
-}
-
-.pollCard{
-padding:18px;
-border-radius:18px;
-background:rgba(255,255,255,0.06);
-border:1px solid rgba(255,255,255,0.14);
-backdrop-filter:blur(10px);
-transition:.2s;
-}
-
-.pollCard:hover{
-transform:translateY(-4px);
-border-color:rgba(124,92,255,0.6);
-}
-
-.pollHeader{
-font-size:16px;
-margin-bottom:10px;
-}
-
-.pollMeta{
-font-size:13px;
-opacity:0.8;
-display:grid;
-gap:4px;
-}
-
-.votes{
-margin-top:4px;
-font-weight:800;
-color:#7c5cff;
-}
-
-.actions{
+.topBar{
 display:flex;
-gap:8px;
-margin-top:14px;
-}
-
-button{
-flex:1;
-padding:8px;
-border-radius:10px;
-font-weight:800;
-border:1px solid rgba(124,92,255,0.6);
-background:rgba(124,92,255,0.18);
-cursor:pointer;
-}
-
-.logout{
-background:#ff5c7a;
-border:none;
-color:white;
-padding:6px 12px;
-border-radius:10px;
-font-weight:700;
-}
-.empty{
-text-align:center;
-margin-top:60px;
-opacity:.9;
-}
-
-.link{
-color:#7c5cff;
-cursor:pointer;
-font-weight:800;
-}
-button.ghost{
-background:transparent;
-border-color:rgba(255,255,255,0.2);
-}
-.emptyState{
-text-align:center;
-margin-top:80px;
-max-width:420px;
-margin-left:auto;
-margin-right:auto;
-}
-
-.logoPulse{
-font-size:28px;
-font-weight:900;
-color:#7c5cff;
-margin-bottom:10px;
-}
-
-.muted{
-opacity:.7;
+justify-content:center;
+align-items:center;
+position:relative;
 margin-bottom:20px;
 }
 
-.actions{
+.topBar h1{
+text-align:center;
+}
+
+.topActions{
+position:absolute;
+right:0;
 display:flex;
 gap:10px;
-justify-content:center;
 }
 
-.primary{
-background:#7c5cff;
-border:none;
-color:white;
-padding:10px 16px;
-border-radius:12px;
-font-weight:800;
-cursor:pointer;
-}
-
-.secondary{
-background:rgba(255,255,255,0.08);
-border:1px solid rgba(255,255,255,0.18);
-padding:10px 16px;
-border-radius:12px;
-cursor:pointer;
-}
-
-.dashboardHeader{
-display:flex;
-justify-content:space-between;
-align-items:center;
-margin-bottom:20px;
-}
 .pollGrid{
 display:grid;
 grid-template-columns:repeat(auto-fill,minmax(320px,1fr));
@@ -243,17 +151,15 @@ gap:20px;
 }
 
 .pollCard{
-padding:20px;
+background:#0f172a;
+padding:18px;
 border-radius:18px;
-background:rgba(255,255,255,0.06);
-border:1px solid rgba(255,255,255,0.12);
-backdrop-filter:blur(10px);
-transition:.2s;
+box-shadow:0 10px 30px rgba(0,0,0,.4);
+transition:.25s;
 }
 
 .pollCard:hover{
-transform:translateY(-3px);
-box-shadow:0 10px 30px rgba(0,0,0,0.4);
+transform:translateY(-4px);
 }
 
 .pollHeader h3{
@@ -266,26 +172,47 @@ font-size:12px;
 opacity:.6;
 }
 
+.options{
+margin:12px 0;
+display:flex;
+flex-direction:column;
+gap:6px;
+}
+
+.optionRow{
+background:#1e293b;
+padding:8px 10px;
+border-radius:10px;
+display:flex;
+justify-content:space-between;
+}
+
+.votes{
+opacity:.7;
+}
+
+.comments{
+margin-top:12px;
+}
+
+.comment{
+background:#1e293b;
+padding:6px 10px;
+border-radius:8px;
+margin-top:5px;
+font-size:13px;
+}
+
 .pollStats{
 display:flex;
 justify-content:space-between;
-margin-top:15px;
-}
-
-.stat{
-text-align:center;
-}
-
-.statLabel{
-display:block;
-font-size:11px;
-opacity:.6;
+margin-top:10px;
 }
 
 .pollActions{
 display:flex;
 gap:10px;
-margin-top:16px;
+margin-top:12px;
 }
 
 .pollActions button{
@@ -293,55 +220,136 @@ flex:1;
 padding:8px;
 border-radius:10px;
 border:none;
-font-weight:700;
 background:#7c5cff;
 color:white;
 cursor:pointer;
 }
 
-.pollActions button:last-child{
-background:#3ecf8e;
+.createBtn{
+background:#7c5cff;
+padding:10px 16px;
+border-radius:10px;
+border:none;
+color:white;
+cursor:pointer;
+}
+.deleteBtn{
+background:#ef4444;
 }
 
 .logoutBtn{
 background:#ff5c7a;
+padding:10px 14px;
+border-radius:10px;
 border:none;
 color:white;
-padding:6px 14px;
+}
+
+.exitBtn{
+background:transparent;
+border:1px solid rgba(255,255,255,.2);
+padding:10px 14px;
 border-radius:10px;
-font-weight:800;
-cursor:pointer;
+color:white;
+}
+
+/* MODAL */
+.modalBackdrop{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,.6);
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+.modal{
+background:#0f172a;
+padding:20px;
+border-radius:16px;
+text-align:center;
+width:300px;
+}
+
+.modalActions{
+display:flex;
+justify-content:center;
+gap:10px;
+margin-top:15px;
+}
+
+.yesBtn{
+background:#7c5cff;
+border:none;
+padding:8px 14px;
+border-radius:8px;
+color:white;
+}
+
+.noBtn{
+background:#334155;
+border:none;
+padding:8px 14px;
+border-radius:8px;
+color:white;
+}
+.progress{
+height:6px;
+background:#1e293b;
+border-radius:6px;
+margin-top:4px;
+overflow:hidden;
+}
+
+.progressFill{
+height:100%;
+background:linear-gradient(90deg,#7c5cff,#6fd3ff);
 }
 `]
 })
 export class DashboardPage implements OnInit {
 
 polls = signal<any[]>([]);
+loading = signal(true);
+
+showConfirm = signal(false);
+confirmType = signal<'logout' | 'exit' | 'delete' | null>(null);
+confirmMessage = signal('');
+
+deleteId = signal<string | null>(null);
+
+constructor(
+  private router: Router,
+  private authApi: AuthApiService,
+  private pollApi: PollApiService
+){}
 
 async ngOnInit(){
 
- const token = localStorage.getItem('token');
-
- const res = await fetch('/api/polls/my',{
-  headers:{
-   Authorization:'Bearer '+token
-  }
- });
-
- const data = await res.json();
+ const data = await this.pollApi.getMyPolls();
 
  this.polls.set(data.polls);
+
+ this.loading.set(false);
+
  this.renderCharts();
-
 }
-constructor(
-  private router: Router,
-  private authApi: AuthApiService
-){}
 
+// NAVIGATION
 viewPoll(id:string){
  this.router.navigate(['/dashboard/poll',id]);
 }
+
+// PROGRESS %
+getPercentage(votes:number,total:number){
+ if(!total) return 0;
+ return (votes/total)*100;
+}
+
+// CHARTS (dashboard preview)
 renderCharts(){
 
  setTimeout(()=>{
@@ -375,30 +383,75 @@ renderCharts(){
   }
 
  },100);
-
 }
 
+// DELETE
+confirmDelete(id:string){
+ this.deleteId.set(id);
+ this.confirmType.set('delete');
+ this.confirmMessage.set('Are you sure you want to delete this poll?');
+ this.showConfirm.set(true);
+}
+
+// EXPORT
 exportPDF(id:string){
  window.open(`http://localhost:3000/api/export/${id}`);
 }
 
-formatDate(date:string){
- return new Date(date).toLocaleDateString();
-}
-
+// NAV
 createPoll(){
-this.router.navigate(['/create']);
+ this.router.navigate(['/create']);
 }
 
 goBack(){
  this.router.navigate(['/']);
 }
 
+// AUTH
 logout(){
+ this.authApi.logout();
+ this.router.navigate(['/auth/login']);
+}
 
-this.authApi.logout();
+// CONFIRMATIONS
+confirmLogout(){
+  this.confirmType.set('logout');
+  this.confirmMessage.set('Are you sure you want to logout?');
+  this.showConfirm.set(true);
+}
 
-this.router.navigate(['/auth/login']);
+confirmExit(){
+  this.confirmType.set('exit');
+  this.confirmMessage.set('Are you sure you want to exit?');
+  this.showConfirm.set(true);
+}
 
+closeConfirm(){
+  this.showConfirm.set(false);
+}
+
+// HANDLE CONFIRM
+async handleConfirm(){
+
+  const type = this.confirmType();
+
+  if(type === 'logout'){
+    this.authApi.logout();
+    this.router.navigate(['/auth/login']);
+  }
+
+  if(type === 'exit'){
+    this.router.navigate(['/']);
+  }
+
+  if(type === 'delete' && this.deleteId()){
+    await this.pollApi.deletePoll(this.deleteId()!);
+
+    this.polls.set(
+      this.polls().filter(p => p._id !== this.deleteId())
+    );
+  }
+
+  this.showConfirm.set(false);
 }
 }

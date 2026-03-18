@@ -5,6 +5,7 @@ import { UserModel } from '../models/user.model';
 import { authMiddleware } from '../middleware/auth.middleware';
 import { PollModel } from '../models/poll.model';
 import { VoteModel } from '../models/vote.model';
+
 const router = Router();
 
 const JWT_SECRET = 'pulselive_secret';
@@ -87,3 +88,4 @@ router.get('/my-polls', authMiddleware, async (req:any,res)=>{
 });
 
 export default router;
+

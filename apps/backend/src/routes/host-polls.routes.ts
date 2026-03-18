@@ -5,6 +5,8 @@ import { PollModel } from '../models/poll.model';
 import { SessionModel } from '../models/session.model';
 import { VoteModel } from '../models/vote.model';
 import { CommentModel } from '../models/comment.model';
+import { SavedPollModel } from '../models/saved-poll.model';
+import { authMiddleware } from '../middleware/auth.middleware';
 
 function roomName(code: string) {
   return `session:${code}`;
@@ -379,5 +381,54 @@ router.get('/sessions/:code/active-poll', async (req, res) => {
 
   return res.json({ ok: true });
 });
-  return router;
+
+router.post('/polls/save/:pollId', authMiddleware, async (req, res) => {
+
+  const pollId = req.params.pollId;
+  const userId = req.userId;
+
+  if (!userId) {
+    return res.status(401).json({ message: 'Unauthorized' });
+  }
+
+ await SavedPollModel.updateOne(
+  { userId, pollId },
+  { $set: { userId, pollId } },
+  { upsert: true }
+);
+
+  return res.json({ ok: true });
+
+});
+
+router.get('/polls/my', authMiddleware, async (req, res) => {
+
+  const userId = req.userId;
+
+  if (!userId) {
+    return res.status(401).json({ message: 'Unauthorized' });
+  }
+
+  const saved = await SavedPollModel
+    .find({ userId })
+    .populate('pollId');
+
+  const polls = saved.map((s: any) => {
+    const p = s.pollId;
+
+    return {
+      _id: p._id,
+      question: p.question,
+      sessionCode: p.sessionCode,
+      options: p.options,
+      totalVotes: p.options?.reduce((sum: number, o: any) => sum + (o.votes || 0), 0),
+      participants: 0 // optional: improve later
+    };
+  });
+
+  res.json({ polls });
+
+});
+
+return router;
 }

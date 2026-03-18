@@ -90,6 +90,7 @@ async shareResults(code: string, pollId: string) {
   return res.json();
  }
 
+ //save poll
  async savePoll(pollId: string) {
 
  const token = localStorage.getItem('token');
@@ -110,5 +111,31 @@ async shareResults(code: string, pollId: string) {
  }
 
  return res.json();
+}
+async getMyPolls(){
+
+ const token = localStorage.getItem('token');
+
+ const res = await fetch(
+  `${apiBase()}/api/polls/my`,
+  {
+   headers:{
+    Authorization:`Bearer ${token}`
+   }
+  }
+ );
+
+ if(!res.ok){
+  throw new Error('Failed to load polls');
+ }
+
+ return res.json();
+
+}
+//delete poll in dashboard
+async deletePoll(id:string){
+  return fetch(`http://localhost:3000/api/polls/${id}`,{
+    method:'DELETE'
+  });
 }
 }

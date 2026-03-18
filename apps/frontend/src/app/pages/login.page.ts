@@ -3,10 +3,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthApiService } from '../core/auth-api.service';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { FormsModule} from '@angular/forms';
 
 @Component({
  standalone:true,
- imports:[CommonModule, RouterModule],
+ imports:[CommonModule, RouterModule, FormsModule],
  template:`
  <div class="pageCenter">
  <div class="authHeader">
@@ -39,7 +40,7 @@ Live polls for meetings, classes and events
 ← Back
 </button>
 
-<button type="submit">
+<button type="submit" [disabled]="loading()">
 Login
 </button>
 
@@ -150,6 +151,7 @@ export class LoginPage{
 email=signal('');
 password=signal('');
 error=signal<string|null>(null);
+loading = signal(false);
 
 constructor(
 private api:AuthApiService,
@@ -168,8 +170,6 @@ async login(){
    this.password()
  );
 
- localStorage.setItem('token',res.token);
-
  const redirect = this.route.snapshot.queryParamMap.get('redirect');
 
  if(redirect){
@@ -183,6 +183,7 @@ async login(){
  }
 
 }
+
 goBack(){
     this.router.navigate(['/']);
 }

@@ -465,6 +465,12 @@ export class RoomPage implements OnInit, OnDestroy {
   nameError = signal<string | null>(null);
   private nameKey = computed(() => `pulselive:name:${this.code()}`);
 
+  //confirm exit
+  showConfirm = signal(false);
+confirmType = signal<'logout' | 'exit' | null>(null);
+
+confirmMessage = signal('');
+
   toStr(v: any): string {
     return String(v ?? '');
   }
@@ -746,6 +752,26 @@ export class RoomPage implements OnInit, OnDestroy {
       this.commentSaving.set(false);
     }
   }
+  confirmExit(){
+ this.confirmType.set('exit');
+ this.confirmMessage.set('Exit presenter mode?');
+ this.showConfirm.set(true);
+}
+closeConfirm(){
+  this.showConfirm.set(false);
+}
+
+handleConfirm(){
+
+  const type = this.confirmType();
+
+
+  if(type === 'exit'){
+    this.router.navigate(['/']);
+  }
+
+  this.showConfirm.set(false);
+}
 
   ngOnDestroy() {
     if (this.tick) clearInterval(this.tick);

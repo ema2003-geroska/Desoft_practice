@@ -12,26 +12,12 @@ export function createApp() {
     'http://192.168.100.221:4200',
   ]);
 
-  app.use(cors({
-    origin: (origin, cb) => {
-      // allow Postman/curl (no Origin)
-      if (!origin) return cb(null, true);
-
-      // allow exact matches
-      if (allowedOrigins.has(origin)) return cb(null, true);
-
-      // allow any 192.168.x.x:4200 (so IP changes won’t break you)
-      const okLan =
-        /^http:\/\/192\.168\.\d{1,3}\.\d{1,3}:4200$/.test(origin);
-
-      if (okLan) return cb(null, true);
-
-      return cb(null, false); // DO NOT throw — just reject
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-  }));
+ app.use(cors({
+  origin: true,        // reflect request origin
+  credentials: true,   // allow cookies/auth headers
+  methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
+  allowedHeaders: ['Content-Type','Authorization']
+}));
 
   // ✅ always answer preflight
   app.use((req, res, next) => {

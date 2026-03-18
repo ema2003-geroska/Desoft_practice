@@ -179,11 +179,12 @@ async register(){
     this.email(),
     this.password()
   );
-
+  alert('Account created. Please login.');
   // redirect to login after success
-  this.router.navigate(['/auth']);
+  this.router.navigate(['/auth/login']);
 
- }catch(e:any){
+ }
+ catch(e:any){
   this.error.set(e?.message ?? 'Register failed');
  }
 

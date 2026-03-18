@@ -10,6 +10,7 @@ import { SessionApiService } from '../core/session-api.service';
 import { ResultsChartComponent } from '../shared/results-chart.component';
 import { ResultsPieComponent } from '../shared/results-pie.component';
 import { AuthApiService } from '../core/auth-api.service';
+import toast from "react-hot-toast";
 
 type ResultRow = { optionId: string; text: string; count: number; percent: number };
 
@@ -115,6 +116,13 @@ type ResultRow = { optionId: string; text: string; count: number; percent: numbe
       opacity: 0.7;
       margin-top: 4px;
       font-weight: 700;
+    }
+    .voter{
+     background:#1e293b;
+     padding:4px 8px;
+     border-radius:8px;
+     font-size:12px;
+     margin-right:5px;
     }
 
     .exportCard {
@@ -305,6 +313,10 @@ type ResultRow = { optionId: string; text: string; count: number; percent: numbe
               @if(message()){
                <p class="successMsg">{{message()}}</p>
                }
+               @if(pollSaved()){
+                <button (click)="goToHistory()">See Poll History
+               </button>
+              }
           <button type="button" class="btn" (click)="exit()">Exit</button>
         </div>
 
@@ -361,6 +373,10 @@ export class PresenterPage implements OnInit, OnDestroy {
 
   resultsShared = computed(() => this.realtime.resultsShared());
   pollEnded = computed(() => (this.secondsLeft() ?? 1) <= 0);
+  pollSaved = signal(false);
+  showConfirm = signal(false);
+  confirmType = signal<'logout' | 'exit' | null>(null);
+  confirmMessage = signal('');
 
   participantsForDisplay = computed(() => {
     return (this.realtime.participants() ?? [])
@@ -525,6 +541,10 @@ return;
 this.savePollRequest();
 
 }
+goToHistory(){
+this.router.navigate(['/dashboard']);
+}
+
 message = signal<string | null>(null);
 
 async savePollRequest(){
@@ -537,21 +557,26 @@ async savePollRequest(){
 
  await this.pollApi.savePoll(id);
 
- this.message.set('✅ Poll saved to your profile');
+toast.success("Poll saved successfully!", {
+  style: {
+    borderRadius: "10px",
+    background: "#1e293b",
+    color: "#fff",
+  },
+}); this.pollSaved.set(true);
 
  }catch(e){
  console.error(e);
  }
 
 }
-
  constructor(
   private route: ActivatedRoute,
   private router: Router,
   public realtime: RealtimeService,
   private sessionApi: SessionApiService,
   private pollApi: PollApiService,
-  private authApi: AuthApiService
+  public authApi: AuthApiService
 ) {}
 
   async ngOnInit() {
@@ -581,12 +606,12 @@ async savePollRequest(){
 
    if(pending){
 
-   await this.authApi.savePoll(pending);
+   await this.pollApi.savePoll(pending);
 
    localStorage.removeItem('pendingPoll');
 
-   alert('Poll saved to your profile');
-
+   alert('✅Poll saved to your profile');
+   this.pollSaved.set(true);
 }
   }
 
@@ -619,6 +644,25 @@ async savePollRequest(){
       // optional toast
     }
   }
+confirmExit(){
+ this.confirmType.set('exit');
+ this.confirmMessage.set('Exit presenter mode?');
+ this.showConfirm.set(true);
+}
+closeConfirm(){
+  this.showConfirm.set(false);
+}
+
+handleConfirm(){
+
+  const type = this.confirmType();
+  if(type === 'exit'){
+    this.router.navigate(['/']);
+  }
+
+  this.showConfirm.set(false);
+}
+
 
   ngOnDestroy() {
     if (this.tick) clearInterval(this.tick);

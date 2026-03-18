@@ -355,13 +355,6 @@ import { getBestBaseUrl } from '../core/network';
                 Your room is ready. Next, create a poll and prepare it for sharing with your audience.
               </p>
 
-              @if (joinUrl()) {
-                <div>
-                  <p class="muted" style="margin:0 0 8px;">Join link preview</p>
-                  <div class="linkBox">{{ joinUrl() }}</div>
-                </div>
-              }
-
               <div class="btnRow" style="margin-top:4px;">
                 <button
                   type="button"
