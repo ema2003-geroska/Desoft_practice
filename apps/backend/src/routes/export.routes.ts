@@ -1,8 +1,7 @@
 import { Router } from 'express';
 import PDFDocument from 'pdfkit';
-
 import { PollModel } from '../models/poll.model';
-import { VoteModel } from '../models/vote.model';
+import { attachVotesToPoll } from '../utils/poll.utils';
 
 const router = Router();
 
@@ -14,10 +13,7 @@ router.get('/poll/:id', async (req, res) => {
    return res.status(404).json({ message: 'Poll not found' });
  }
 
- const votes = await VoteModel.aggregate([
-   { $match: { pollId: poll._id } },
-   { $group: { _id: '$optionId', count: { $sum: 1 } } }
- ]);
+const fullPoll = await attachVotesToPoll(poll);
 
  const doc = new PDFDocument();
 
@@ -27,19 +23,15 @@ router.get('/poll/:id', async (req, res) => {
  doc.pipe(res);
 
  doc.fontSize(20).text('PulseLive Poll Results');
-
+ doc.moveDown();
+ doc.fontSize(16).text(fullPoll.question);
  doc.moveDown();
 
- doc.fontSize(16).text(poll.question);
-
- doc.moveDown();
-
- votes.forEach(v => {
-   doc.text(`Option ${v._id}: ${v.count} votes`);
+ fullPoll.options.forEach((opt: any) => {
+   doc.text(`${opt.text}: ${opt.votes} votes`);
  });
 
  doc.end();
-
 });
 
 export default router;

@@ -168,6 +168,30 @@ type ResultRow = { optionId: string; text: string; count: number; percent: numbe
       color:#3ecf8e;
       font-weight:700;
      }
+     .modalBackdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  background: rgba(0,0,0,0.6);
+  z-index: 9999; 
+}
+
+.modal {
+  background: #0f172a;
+  padding: 24px;
+  border-radius: 16px;
+  text-align: center;
+  width: 320px;
+
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
   `],
   template: `
     <div class="page">
@@ -342,7 +366,40 @@ type ResultRow = { optionId: string; text: string; count: number; percent: numbe
             </div>
           }
         </div>
+
+<div class="sectionCard">
+  <b>Votes per option</b>
+
+  @for(opt of poll()?.options ?? []; track opt._id){
+
+    <div class="optionRow">
+
+      <div class="optionTop">
+        <span>{{opt.text}}</span>
+        <span>{{opt.votes}}</span>
+      </div>
+
+      <div class="voters">
+        @for(v of opt.voters ?? []; track v.participantId){
+          <span class="voter">{{v.name}}</span>
+        }
+      </div>
+
+    </div>
+  }
+
+</div>
       }
+      @if(showConfirm()){
+  <div class="modalBackdrop">
+    <div class="modal">
+      <h3>{{confirmMessage()}}</h3>
+
+      <button (click)="handleConfirm()">Yes</button>
+      <button (click)="closeConfirm()">No</button>
+    </div>
+  </div>
+}
     </div>
   `
 })
@@ -356,13 +413,21 @@ export class PresenterPage implements OnInit, OnDestroy {
   exporting = signal(false);
 
   poll = computed(() => this.realtime.activePoll());
+
   pollId = computed(() => {
     const p: any = this.poll();
     return p ? String(p.id ?? p._id ?? '') : '';
   });
 
-  results = computed(() => this.realtime.results() as { optionId: string; count: number }[]);
-  totalVotes = computed(() => this.results().reduce((s, r) => s + (r.count ?? 0), 0));
+ totalVotes = computed(() => {
+  const p: any = this.poll();
+  if (!p) return 0;
+
+  return (p.options ?? []).reduce(
+    (sum: number, o: any) => sum + ((o.voters?.length) ?? 0),
+    0
+  );
+});
 
   now = signal(Date.now());
   private tick: any = null;
@@ -374,6 +439,7 @@ export class PresenterPage implements OnInit, OnDestroy {
   resultsShared = computed(() => this.realtime.resultsShared());
   pollEnded = computed(() => (this.secondsLeft() ?? 1) <= 0);
   pollSaved = signal(false);
+
   showConfirm = signal(false);
   confirmType = signal<'logout' | 'exit' | null>(null);
   confirmMessage = signal('');
@@ -403,22 +469,29 @@ export class PresenterPage implements OnInit, OnDestroy {
     return this.secondsLeft() === 0;
   });
 
+  // ✅ UPDATED resultsForDisplay using realtime map
   resultsForDisplay = computed(() => {
-    const p: any = this.poll();
-    if (!p) return [];
+  const p: any = this.poll();
+  if (!p) return [];
 
-    const map = new Map<string, number>();
-    for (const r of this.results()) map.set(String(r.optionId), Number(r.count ?? 0));
+  const options = p.options ?? [];
 
-    const total = Math.max(1, this.totalVotes());
+  const total = Math.max(
+    1,
+    options.reduce((sum: number, o: any) => sum + (o.votes ?? 0), 0)
+  );
 
-    return (p.options ?? []).map((opt: any) => {
-      const id = String(opt._id);
-      const count = map.get(id) ?? 0;
-      const percent = Math.round((count / total) * 100);
-      return { optionId: id, text: String(opt.text ?? ''), count, percent } as ResultRow;
-    });
+  return options.map((opt: any) => {
+    const count = opt.votes ?? 0;
+
+    return {
+      optionId: String(opt._id),
+      text: String(opt.text ?? ''),
+      count,
+      percent: Math.round((count / total) * 100)
+    };
   });
+});
 
   nameById = computed(() => {
     const m = new Map<string, string>();
@@ -429,7 +502,11 @@ export class PresenterPage implements OnInit, OnDestroy {
   });
 
   displayName = (participantId: string) =>
-  this.nameById().get(participantId) ?? participantId;
+    this.nameById().get(participantId) ?? participantId;
+
+  // -------------------------
+  // FORMATTING
+  // -------------------------
 
   formatDateTime(value: string) {
     const d = new Date(value);
@@ -473,6 +550,10 @@ export class PresenterPage implements OnInit, OnDestroy {
 
     return `${this.code()}-${q || 'poll-results'}`;
   }
+
+  // -------------------------
+  // EXPORT
+  // -------------------------
 
   async exportAsPng() {
     if (!this.exportArea?.nativeElement) return;
@@ -520,100 +601,133 @@ export class PresenterPage implements OnInit, OnDestroy {
       this.exporting.set(false);
     }
   }
-savePoll(){
 
-const id = this.pollId();
+  // -------------------------
+  // SAVE POLL
+  // -------------------------
 
-if(!id) return;
+  savePoll() {
+    const id = this.pollId();
+    if (!id) return;
 
-if(!this.authApi.isLoggedIn()){
+    if (!this.authApi.isLoggedIn()) {
+      localStorage.setItem('pendingPoll', id);
 
-localStorage.setItem('pendingPoll', id);
+      this.router.navigate(['/auth/login'], {
+        queryParams: { redirect: this.router.url }
+      });
 
-this.router.navigate(['/auth/login'],{
-queryParams:{ redirect: this.router.url }
-});
-
-return;
-
-}
-
-this.savePollRequest();
-
-}
-goToHistory(){
-this.router.navigate(['/dashboard']);
-}
-
-message = signal<string | null>(null);
-
-async savePollRequest(){
-
- try{
-
- const id = this.pollId();
-
- if(!id) return;
-
- await this.pollApi.savePoll(id);
-
-toast.success("Poll saved successfully!", {
-  style: {
-    borderRadius: "10px",
-    background: "#1e293b",
-    color: "#fff",
-  },
-}); this.pollSaved.set(true);
-
- }catch(e){
- console.error(e);
- }
-
-}
- constructor(
-  private route: ActivatedRoute,
-  private router: Router,
-  public realtime: RealtimeService,
-  private sessionApi: SessionApiService,
-  private pollApi: PollApiService,
-  public authApi: AuthApiService
-) {}
-
-  async ngOnInit() {
-    const code = String(this.route.snapshot.paramMap.get('code') ?? '').toUpperCase();
-    this.code.set(code);
-
-    try {
-      await this.sessionApi.getSession(code);
-
-      this.realtime.joinSession(code, this.participantId());
-
-      const data = await this.pollApi.getActivePoll(code);
-      this.realtime.activePoll.set(data?.poll ?? null);
-
-      this.tick = setInterval(() => this.now.set(Date.now()), 250);
-
-      const previewId = String(this.route.snapshot.queryParamMap.get('pollId') ?? '').trim();
-      if (previewId && !this.realtime.activePoll()) {
-        const poll = await this.pollApi.getPoll(code, previewId);
-        this.realtime.activePoll.set(poll);
-      }
-    } catch (e: any) {
-      this.error.set(e?.message ?? 'Session not found');
+      return;
     }
-    
-   const pending = localStorage.getItem('pendingPoll');
 
-   if(pending){
-
-   await this.pollApi.savePoll(pending);
-
-   localStorage.removeItem('pendingPoll');
-
-   alert('✅Poll saved to your profile');
-   this.pollSaved.set(true);
-}
+    this.savePollRequest();
   }
+
+  goToHistory() {
+    this.router.navigate(['/dashboard']);
+  }
+
+  message = signal<string | null>(null);
+
+  async savePollRequest() {
+    try {
+      const id = this.pollId();
+      if (!id) return;
+
+      await this.pollApi.savePoll(id);
+
+      toast.success("Poll saved successfully!", {
+        style: {
+          borderRadius: "10px",
+          background: "#1e293b",
+          color: "#fff",
+        },
+      });
+
+      this.pollSaved.set(true);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    public realtime: RealtimeService,
+    private sessionApi: SessionApiService,
+    private pollApi: PollApiService,
+    public authApi: AuthApiService
+  ) {}
+
+  // -------------------------
+  // INIT (kept improved version)
+  // -------------------------
+
+ async ngOnInit() {
+  const code = String(this.route.snapshot.paramMap.get('code') ?? '').toUpperCase();
+  this.code.set(code);
+
+  // ✅ 1. RESTORE instantly from cache
+  const cached = localStorage.getItem('activePoll');
+  if (cached) {
+    try {
+      this.realtime.activePoll.set(JSON.parse(cached));
+    } catch {}
+  }
+
+  try {
+    await this.sessionApi.getSession(code);
+
+    this.realtime.joinSession(code, this.participantId(), 'Presenter');
+
+    // ✅ 2. Try active poll
+    let pollData: any = null;
+
+    const active = await this.pollApi.getActivePoll(code);
+
+    if (active?.poll) {
+      pollData = active.poll;
+    } else {
+      // ✅ 3. fallback → last poll
+      const last = await this.pollApi.getLastPoll(code); // 👈 NEW API
+      pollData = last?.poll ?? null;
+    }
+
+    if (pollData) {
+      this.realtime.activePoll.set(pollData);
+
+      // ✅ update cache
+      localStorage.setItem('activePoll', JSON.stringify(pollData));
+    }
+
+    const previewId = String(this.route.snapshot.queryParamMap.get('pollId') ?? '').trim();
+    if (previewId && !this.realtime.activePoll()) {
+      const poll = await this.pollApi.getPoll(code, previewId);
+      this.realtime.activePoll.set(poll);
+
+      localStorage.setItem('activePoll', JSON.stringify(poll));
+    }
+
+    this.tick = setInterval(() => this.now.set(Date.now()), 250);
+
+  } catch (e: any) {
+    this.error.set(e?.message ?? 'Session not found');
+  }
+
+  const pending = localStorage.getItem('pendingPoll');
+
+  if (pending) {
+    await this.pollApi.savePoll(pending);
+    localStorage.removeItem('pendingPoll');
+
+    alert('✅ Poll saved to your profile');
+    this.pollSaved.set(true);
+  }
+}
+
+  // -------------------------
+  // COMMENTS / SHARE / EXIT
+  // -------------------------
 
   async toggleComments() {
     this.showComments.set(!this.showComments());
@@ -640,29 +754,27 @@ toast.success("Poll saved successfully!", {
     try {
       await this.pollApi.shareResults(this.code(), pid);
       this.realtime.resultsShared.set(true);
-    } catch {
-      // optional toast
+    } catch {}
+  }
+
+  confirmExit() {
+    this.confirmType.set('exit');
+    this.confirmMessage.set('Are you sure you want to exit?');
+    this.showConfirm.set(true);
+  }
+
+  closeConfirm() {
+    this.showConfirm.set(false);
+  }
+
+  handleConfirm() {
+    const type = this.confirmType();
+    if (type === 'exit') {
+      this.router.navigate(['/']);
     }
+
+    this.showConfirm.set(false);
   }
-confirmExit(){
- this.confirmType.set('exit');
- this.confirmMessage.set('Exit presenter mode?');
- this.showConfirm.set(true);
-}
-closeConfirm(){
-  this.showConfirm.set(false);
-}
-
-handleConfirm(){
-
-  const type = this.confirmType();
-  if(type === 'exit'){
-    this.router.navigate(['/']);
-  }
-
-  this.showConfirm.set(false);
-}
-
 
   ngOnDestroy() {
     if (this.tick) clearInterval(this.tick);
@@ -670,6 +782,6 @@ handleConfirm(){
   }
 
   exit() {
-    this.router.navigate(['/']);
+    this.confirmExit();
   }
 }

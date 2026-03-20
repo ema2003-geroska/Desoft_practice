@@ -13,8 +13,8 @@ export class RealtimeService {
   participantCount = signal(0);
 
   activePoll = signal<any | null>(null);
-  results = signal<ResultRow[]>([]);
   comments = signal<CommentRow[]>([]);
+  results = signal<ResultRow[]>([]);
 
   // presenter-controlled flag (per poll)
   resultsShared = signal(false);
@@ -41,27 +41,12 @@ export class RealtimeService {
     // poll started
     this.socket.on('poll_started', (poll: any) => {
       this.activePoll.set(poll);
-      this.results.set([]);
       this.comments.set([]);
 
       const pid = String(poll?.id ?? poll?._id ?? '');
       this.lastPollId.set(pid);
 
       this.resultsShared.set(!!poll?.resultsShared);
-    });
-
-    // poll results
-    this.socket.on('poll_results', (payload: any) => {
-      const incomingId = String(payload?.pollId ?? '');
-      const active = this.activePoll();
-      const activeId = active ? String(active.id ?? active._id ?? '') : '';
-      const lastId = this.lastPollId();
-
-      // accept if it matches current active poll OR last known poll
-      if (!incomingId) return;
-      if (incomingId !== activeId && incomingId !== lastId) return;
-
-      this.results.set(payload?.results ?? []);
     });
 
     // poll ended (do NOT clear activePoll/results)
@@ -127,6 +112,20 @@ export class RealtimeService {
     });
     this.socket.on('participants_updated', (payload: any) => {
     this.participants.set(payload?.participants ?? []);
+});
+
+this.socket.on('poll:update', (poll: any) => {
+  this.activePoll.set(poll);
+
+  // ✅ persist
+  localStorage.setItem('activePoll', JSON.stringify(poll));
+
+  const rows: ResultRow[] = (poll?.options ?? []).map((opt: any) => ({
+    optionId: String(opt._id),
+    count: Number(opt.votes ?? 0)
+  }));
+
+  this.results.set(rows);
 });
   }
 

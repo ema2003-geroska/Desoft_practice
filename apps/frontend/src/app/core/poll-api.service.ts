@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 
 function apiBase() {
   const host = window.location.hostname;
@@ -7,6 +8,7 @@ function apiBase() {
 
 @Injectable({ providedIn: 'root' })
 export class PollApiService {
+constructor(private http: HttpClient) {}
 
   async createPoll(code: string, dto: { question: string; options: string[] }) {
     const res = await fetch(`${apiBase()}/api/sessions/${encodeURIComponent(code)}/polls`, {
@@ -45,16 +47,31 @@ export class PollApiService {
     if (!res.ok) throw new Error(await res.text());
     return res.json();
   }
+getLastPoll(code: string) {
+  return this.http.get<any>(`/api/polls/last/${code}`).toPromise();
+}
+ async vote(
+  pollId: string,
+  optionId: string,
+  participantId: string,
+  name: string,
+  sessionCode: string // ✅ ADD
+) {
+  const res = await fetch(`${apiBase()}/api/polls/${encodeURIComponent(pollId)}/votes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      pollId,
+      optionId,
+      participantId,
+      name,
+      sessionCode // ✅ correct
+    })
+  });
 
-  async vote(pollId: string, optionId: string, participantId: string) {
-    const res = await fetch(`${apiBase()}/api/polls/${encodeURIComponent(pollId)}/votes`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ optionId, participantId })
-    });
-    if (!res.ok) throw new Error(await res.text());
-    return res.json();
-  }
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
 
   async endPoll(code: string, pollId: string) {
     const res = await fetch(

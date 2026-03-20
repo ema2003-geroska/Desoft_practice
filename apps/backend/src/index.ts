@@ -28,6 +28,7 @@ async function bootstrap() {
     credentials: true
   }
 });
+app.set('io', io); 
 app.use('/api', sessionsRouter);
 console.log('mounted /api sessionsRouter');
 app.use('/api', createHostPollsRouter(io));

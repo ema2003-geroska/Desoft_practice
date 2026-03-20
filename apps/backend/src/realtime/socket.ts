@@ -1,4 +1,5 @@
 import type { Server, Socket } from 'socket.io';
+import { PollModel } from '../models/poll.model';
 
 type JoinPayload = { code: string; participantId: string; name?: string };
 
@@ -59,6 +60,40 @@ export function setupRealtime(io: Server) {
 
       emitParticipants(io, code);
     });
+
+    socket.on('vote', async (data) => {
+  const { pollId, sessionCode, optionId, participantId, name } = data;
+
+  if (!pollId || !sessionCode || !optionId) return;
+
+  const poll = await PollModel.findById(pollId);
+  if (!poll) return;
+
+  const option: any = poll.options.find(
+    (o: any) => String(o._id) === String(optionId)
+  );
+
+  if (!option) return;
+
+  option.voters = option.voters ?? [];
+
+  const alreadyVoted = option.voters.find(
+    (v: any) => v.participantId === participantId
+  );
+
+  if (!alreadyVoted) {
+    option.votes = (option.votes ?? 0) + 1;
+
+    option.voters.push({
+      participantId,
+      name: sanitizeName(name)
+    });
+  }
+
+  await poll.save();
+
+  io.to(roomName(sessionCode)).emit('poll:update', poll.toObject()); // ✅ FIXED
+});
 
     socket.on('leave_session', () => {
       cleanupParticipant(io, socket);

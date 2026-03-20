@@ -711,8 +711,15 @@ confirmMessage = signal('');
     this.justVoted.set(true);
 
     try {
-      await this.pollApi.vote(pollId, optionId, this.participantId());
-      localStorage.setItem(this.voteKey(), '1');
+  const name = this.name() || localStorage.getItem(this.nameKey()) || 'Guest';
+  await this.pollApi.vote(
+  pollId,
+  optionId,
+  this.participantId(),
+  name,
+  this.code() 
+);    
+  localStorage.setItem(this.voteKey(), '1');
       this.confirmOpen.set(false);
 
       this.toastText.set('✅ Vote submitted');
@@ -754,7 +761,7 @@ confirmMessage = signal('');
   }
   confirmExit(){
  this.confirmType.set('exit');
- this.confirmMessage.set('Exit presenter mode?');
+ this.confirmMessage.set('Are you sure you want to exit?');
  this.showConfirm.set(true);
 }
 closeConfirm(){

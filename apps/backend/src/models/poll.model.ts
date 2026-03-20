@@ -2,7 +2,19 @@ import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
 const PollOptionSchema = new Schema(
   {
-    text: { type: String, required: true }
+    text: { type: String, required: true },
+
+    votes: {
+      type: Number,
+      default: 0
+    },
+
+    voters: [
+      {
+        participantId: { type: String },
+        name: { type: String }
+      }
+    ]
   },
   { _id: true, versionKey: false }
 );
@@ -73,6 +85,7 @@ const PollSchema = new Schema(
   },
   { versionKey: false }
 );
+
 
 export type Poll = InferSchemaType<typeof PollSchema>;
 export const PollModel = mongoose.model('Poll', PollSchema);

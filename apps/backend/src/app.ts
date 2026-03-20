@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import exportRouter from './routes/export.routes';
+import voteRoutes from './routes/vote.routes';
 
 export function createApp() {
   const app = express();
@@ -9,7 +10,7 @@ export function createApp() {
   const allowedOrigins = new Set([
     'http://localhost:4200',
     'http://127.0.0.1:4200',
-    'http://192.168.100.221:4200',
+    'http://192.168.1.32:4200',
   ]);
 
  app.use(cors({
@@ -35,5 +36,6 @@ export function createApp() {
   app.use('/api/export', exportRouter);
 
   app.get('/health', (_req, res) => res.json({ ok: true }));
+  app.use('/api/polls', voteRoutes);
   return app;
 }

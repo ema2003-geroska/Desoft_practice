@@ -93,7 +93,6 @@ import { PollApiService } from '../core/poll-api.service';
             <!-- ACTIONS -->
             <div class="pollActions">
               <button (click)="viewPoll(poll._id)">View</button>
-              <button (click)="exportPDF(poll._id)">Export</button>
               <button class="deleteBtn" (click)="confirmDelete(poll._id)">
               Delete
              </button>
