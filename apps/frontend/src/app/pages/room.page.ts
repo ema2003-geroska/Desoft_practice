@@ -6,6 +6,7 @@ import { PollApiService } from '../core/poll-api.service';
 import { RealtimeService } from '../core/realtime.service';
 import { SessionApiService } from '../core/session-api.service';
 import { ShellComponent } from '../shared/shell.component';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   standalone: true,
@@ -677,8 +678,27 @@ confirmMessage = signal('');
         this.realtime.joinSession(code, this.participantId(), storedName);
       }
 
-      const data = await this.pollApi.getActivePoll(code);
-      this.realtime.activePoll.set(data?.poll ?? null);
+      let pollData: any = null;
+
+const active = await this.pollApi.getActivePoll(code);
+
+if (active?.poll) {
+  pollData = active.poll;
+} else {
+  const last = await firstValueFrom(this.pollApi.getLastPoll(code));
+  pollData = last?.poll ?? null;
+}
+
+if (pollData) {
+  this.realtime.activePoll.set(pollData);
+
+  const rows = (pollData.options ?? []).map((opt: any) => ({
+    optionId: String(opt._id),
+    count: Number(opt.votes ?? 0)
+  }));
+
+  this.realtime.results.set(rows);
+}
 
       this.tick = setInterval(() => this.now.set(Date.now()), 250);
     } catch (e: any) {

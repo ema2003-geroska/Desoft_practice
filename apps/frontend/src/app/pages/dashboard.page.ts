@@ -92,7 +92,7 @@ import { PollApiService } from '../core/poll-api.service';
 
             <!-- ACTIONS -->
             <div class="pollActions">
-              <button (click)="viewPoll(poll._id)">View</button>
+              <button (click)="viewPoll(poll)">View</button>
               <button class="deleteBtn" (click)="confirmDelete(poll._id)">
               Delete
              </button>
@@ -338,8 +338,13 @@ async ngOnInit(){
 }
 
 // NAVIGATION
-viewPoll(id:string){
- this.router.navigate(['/dashboard/poll',id]);
+viewPoll(poll: any) {
+  const code = poll.sessionCode;
+  const pollId = poll._id;
+
+  this.router.navigate(['/presenter', poll.sessionCode], {
+    queryParams: { pollId: poll._id }
+  });
 }
 
 // PROGRESS %

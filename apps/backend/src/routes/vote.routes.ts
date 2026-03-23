@@ -30,18 +30,29 @@ router.post('/:pollId/votes', async (req, res) => {
 
     res.json({ success: true });
 
-    router.get('/last/:code', async (req, res) => {
-  const { code } = req.params;
-
-  const poll = await PollModel.findOne({ sessionCode: code })
-    .sort({ createdAt: -1 });
-
-  res.json({ poll });
-});
-
   } catch (e) {
     console.error(e);
     res.status(500).json({ message: 'Vote failed' });
   }
 });
+
+// ✅ CORRECT PLACE
+router.get('/last/:code', async (req, res) => {
+  try {
+    const { code } = req.params;
+
+    const poll = await PollModel.findOne({ sessionCode: code })
+      .sort({ createdAt: -1 });
+
+    // ✅ ALWAYS return valid JSON
+    return res.json({
+      poll: poll ?? null
+    });
+
+  } catch (e) {
+    console.error(e);
+    return res.status(500).json({ poll: null });
+  }
+});
+
 export default router;

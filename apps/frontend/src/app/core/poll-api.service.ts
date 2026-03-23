@@ -48,8 +48,9 @@ constructor(private http: HttpClient) {}
     return res.json();
   }
 getLastPoll(code: string) {
-  return this.http.get<any>(`/api/polls/last/${code}`).toPromise();
+  return this.http.get<any>(`${apiBase()}/api/polls/last/${code}`);
 }
+
  async vote(
   pollId: string,
   optionId: string,
@@ -130,24 +131,25 @@ async shareResults(code: string, pollId: string) {
  return res.json();
 }
 async getMyPolls(){
+  const token = localStorage.getItem('token');
 
- const token = localStorage.getItem('token');
+  if (!token) throw new Error('Not logged in');
 
- const res = await fetch(
-  `${apiBase()}/api/polls/my`,
-  {
-   headers:{
-    Authorization:`Bearer ${token}`
-   }
+  const res = await fetch(`${apiBase()}/api/polls/my`, {
+    headers:{
+      Authorization:`Bearer ${token}`
+    }
+  });
+
+  if(res.status === 401){
+    throw new Error('Session expired');
   }
- );
 
- if(!res.ok){
-  throw new Error('Failed to load polls');
- }
+  if(!res.ok){
+    throw new Error('Failed to load polls');
+  }
 
- return res.json();
-
+  return res.json();
 }
 //delete poll in dashboard
 async deletePoll(id:string){

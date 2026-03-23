@@ -7,6 +7,7 @@ import { VoteModel } from '../models/vote.model';
 import { CommentModel } from '../models/comment.model';
 import { SavedPollModel } from '../models/saved-poll.model';
 import { authMiddleware } from '../middleware/auth.middleware';
+import { attachVotesToPoll } from '../utils/poll.utils';
 
 function roomName(code: string) {
   return `session:${code}`;
@@ -63,8 +64,7 @@ export function createHostPollsRouter(io: Server) {
   // -------------------------
   // Create poll (draft)
   // -------------------------
-  router.post('/sessions/:code/polls', async (req, res) => {
-    const code = String(req.params.code ?? '').trim().toUpperCase();
+   router.post('/sessions/:code/polls', authMiddleware, async (req: any, res) => {    const code = String(req.params.code ?? '').trim().toUpperCase();
     const question = String(req.body?.question ?? '').trim();
     const optionsRaw = req.body?.options;
 
@@ -401,33 +401,35 @@ router.post('/polls/save/:pollId', authMiddleware, async (req, res) => {
 
 });
 
-router.get('/polls/my', authMiddleware, async (req, res) => {
+router.get('/polls/my', authMiddleware, async (req: any, res) => {
+  try {
+    const userId = req.userId;
 
-  const userId = req.userId;
+    if (!userId) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
 
-  if (!userId) {
-    return res.status(401).json({ message: 'Unauthorized' });
+    // ✅ 1. Get saved poll IDs
+    const saved = await SavedPollModel.find({ userId });
+
+    const pollIds = saved.map(s => s.pollId);
+
+    // ✅ 2. Get actual polls, latest first
+    const polls = await PollModel.find({
+     _id: { $in: pollIds }
+     }).sort({ createdAt: -1 });
+
+    // ✅ 3. Attach votes + participants
+    const fullPolls = await Promise.all(
+      polls.map(p => attachVotesToPoll(p))
+    );
+
+    return res.json({ polls: fullPolls });
+
+  } catch (e) {
+    console.error(e);
+    return res.status(500).json({ message: 'Failed to load polls' });
   }
-
-  const saved = await SavedPollModel
-    .find({ userId })
-    .populate('pollId');
-
-  const polls = saved.map((s: any) => {
-    const p = s.pollId;
-
-    return {
-      _id: p._id,
-      question: p.question,
-      sessionCode: p.sessionCode,
-      options: p.options,
-      totalVotes: p.options?.reduce((sum: number, o: any) => sum + (o.votes || 0), 0),
-      participants: 0 // optional: improve later
-    };
-  });
-
-  res.json({ polls });
-
 });
 
 return router;

@@ -11,6 +11,7 @@ import { ResultsChartComponent } from '../shared/results-chart.component';
 import { ResultsPieComponent } from '../shared/results-pie.component';
 import { AuthApiService } from '../core/auth-api.service';
 import toast from "react-hot-toast";
+import { firstValueFrom } from 'rxjs';
 
 type ResultRow = { optionId: string; text: string; count: number; percent: number };
 
@@ -191,6 +192,10 @@ type ResultRow = { optionId: string; text: string; count: number; percent: numbe
   width: 320px;
 
   box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+
+.chart-container {
+  min-height: 300px;
 }
   `],
   template: `
@@ -470,27 +475,24 @@ export class PresenterPage implements OnInit, OnDestroy {
   });
 
   // ✅ UPDATED resultsForDisplay using realtime map
-  resultsForDisplay = computed(() => {
+resultsForDisplay = computed(() => {
   const p: any = this.poll();
-  if (!p) return [];
+  const rows = this.realtime.results();
+  if (!p || !rows) return [];
 
-  const options = p.options ?? [];
+  const total = Math.max(1, rows.reduce((sum, r) => sum + (r.count ?? 0), 0));
 
-  const total = Math.max(
-    1,
-    options.reduce((sum: number, o: any) => sum + (o.votes ?? 0), 0)
-  );
+  return(p.options ?? []).map((opt: any) => {
+  const row = rows.find(r => String(r.optionId) === String(opt._id));
+  const count = row?.count ?? 0;
 
-  return options.map((opt: any) => {
-    const count = opt.votes ?? 0;
-
-    return {
-      optionId: String(opt._id),
-      text: String(opt.text ?? ''),
-      count,
-      percent: Math.round((count / total) * 100)
-    };
-  });
+  return {
+    optionId: String(opt._id),
+    text: String(opt.text ?? ''),
+    count,
+    percent: Math.round((count / total) * 100)
+  };
+});
 });
 
   nameById = computed(() => {
@@ -669,12 +671,21 @@ export class PresenterPage implements OnInit, OnDestroy {
 
   // ✅ 1. RESTORE instantly from cache
   const cached = localStorage.getItem('activePoll');
-  if (cached) {
-    try {
-      this.realtime.activePoll.set(JSON.parse(cached));
-    } catch {}
-  }
+ if (cached) {
+  try {
+    const parsed = JSON.parse(cached);
+    this.realtime.activePoll.set(parsed);
 
+    // ✅ ALSO RESTORE RESULTS
+    const rows = (parsed.options ?? []).map((opt: any) => ({
+      optionId: String(opt._id),
+      count: Number(opt.votes ?? 0)
+    }));
+
+    this.realtime.results.set(rows);
+
+  } catch {}
+}
   try {
     await this.sessionApi.getSession(code);
 
@@ -686,19 +697,25 @@ export class PresenterPage implements OnInit, OnDestroy {
     const active = await this.pollApi.getActivePoll(code);
 
     if (active?.poll) {
-      pollData = active.poll;
+     pollData = await this.pollApi.getPoll(code, active.poll._id);
     } else {
       // ✅ 3. fallback → last poll
-      const last = await this.pollApi.getLastPoll(code); // 👈 NEW API
-      pollData = last?.poll ?? null;
-    }
+      const last = await firstValueFrom(this.pollApi.getLastPoll(code));
+      pollData = last?.poll ?? null;    }
 
     if (pollData) {
-      this.realtime.activePoll.set(pollData);
+  this.realtime.activePoll.set(pollData);
 
-      // ✅ update cache
-      localStorage.setItem('activePoll', JSON.stringify(pollData));
-    }
+  // ✅ RESTORE RESULTS FROM POLL
+  const rows = (pollData.options ?? []).map((opt: any) => ({
+    optionId: String(opt._id),
+    count: Number(opt.votes ?? 0)
+  }));
+
+  this.realtime.results.set(rows);
+
+  localStorage.setItem('activePoll', JSON.stringify(pollData));
+}
 
     const previewId = String(this.route.snapshot.queryParamMap.get('pollId') ?? '').trim();
     if (previewId && !this.realtime.activePoll()) {
@@ -720,7 +737,7 @@ export class PresenterPage implements OnInit, OnDestroy {
     await this.pollApi.savePoll(pending);
     localStorage.removeItem('pendingPoll');
 
-    alert('✅ Poll saved to your profile');
+    toast.success('✅ Poll saved to your profile');
     this.pollSaved.set(true);
   }
 }

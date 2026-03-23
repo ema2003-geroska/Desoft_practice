@@ -68,6 +68,7 @@ export class RealtimeService {
       });
 
       this.resultsShared.set(!!payload?.resultsShared);
+      
     });
 
     // comment created (live)
