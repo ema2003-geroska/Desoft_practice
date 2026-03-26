@@ -88,4 +88,3 @@ router.get('/my-polls', authMiddleware, async (req:any,res)=>{
 });
 
 export default router;
-

@@ -6,8 +6,6 @@ import { PresenterPage } from './pages/presenter.page';
 import { PollBuilderPage } from './pages/poll-builder.page';
 import { HostSharePage } from './pages/host-share.page';
 import { LandingPage } from './pages/landing.page';
-import { AuthPage } from './pages/auth.page';
-import { DashboardPage } from './pages/dashboard.page';
 import { LoginPage } from './pages/login.page';
 import { RegisterPage } from './pages/register.page';
 

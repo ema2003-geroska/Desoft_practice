@@ -10,7 +10,7 @@ export function createApp() {
   const allowedOrigins = new Set([
     'http://localhost:4200',
     'http://127.0.0.1:4200',
-    'http://192.168.1.32:4200',
+    'http://192.168.100.221:4200',
   ]);
 
  app.use(cors({

@@ -10,25 +10,26 @@ function apiBase() {
 export class PollApiService {
 constructor(private http: HttpClient) {}
 
-  async createPoll(code: string, dto: { question: string; options: string[] }) {
-    const res = await fetch(`${apiBase()}/api/sessions/${encodeURIComponent(code)}/polls`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto)
-    });
-    if (!res.ok) throw new Error(await res.text());
-    return res.json();
-  }
+ async createPoll(code: string, dto: { question: string; options: string[] }) {
+  const res = await fetch(`${apiBase()}/api/sessions/${encodeURIComponent(code)}/polls`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dto)
+  });
+
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
 
   async startPoll(code: string, pollId: string, durationSec: number) {
-    const res = await fetch(
-      `${apiBase()}/api/sessions/${encodeURIComponent(code)}/polls/${encodeURIComponent(pollId)}/start`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ durationSec })
-      }
-    );
+  const res = await fetch(
+    `${apiBase()}/api/sessions/${encodeURIComponent(code)}/polls/${encodeURIComponent(pollId)}/start`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }, // no token
+      body: JSON.stringify({ durationSec })
+    }
+  );
     if (!res.ok) throw new Error(await res.text());
     return res.json();
   }
@@ -109,48 +110,36 @@ async shareResults(code: string, pollId: string) {
  }
 
  //save poll
- async savePoll(pollId: string) {
-
- const token = localStorage.getItem('token');
-
- const res = await fetch(
-  `http://localhost:3000/api/polls/save/${pollId}`,
-  {
-   method: 'POST',
-   headers: {
-     'Content-Type': 'application/json',
-     'Authorization': `Bearer ${token}`
-   }
-  }
- );
-
- if (!res.ok) {
-   throw new Error('Failed to save poll');
- }
-
- return res.json();
-}
-async getMyPolls(){
+async savePoll(pollId: string) {
   const token = localStorage.getItem('token');
+  if (!token) throw new Error('Not logged in');
 
+  const res = await fetch(`${apiBase()}/api/polls/save/${encodeURIComponent(pollId)}`, {
+    method: 'POST',
+    headers: { 
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}` 
+    },
+    credentials: 'include'
+  });
+
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+async getMyPolls() {
+  const token = localStorage.getItem('token');
   if (!token) throw new Error('Not logged in');
 
   const res = await fetch(`${apiBase()}/api/polls/my`, {
-    headers:{
-      Authorization:`Bearer ${token}`
-    }
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'include'
   });
 
-  if(res.status === 401){
-    throw new Error('Session expired');
-  }
-
-  if(!res.ok){
-    throw new Error('Failed to load polls');
-  }
-
+  if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
+
 //delete poll in dashboard
 async deletePoll(id:string){
   return fetch(`http://localhost:3000/api/polls/${id}`,{
