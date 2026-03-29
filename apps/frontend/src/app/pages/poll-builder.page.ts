@@ -304,13 +304,19 @@ export class PollBuilderPage {
       };
 
       const res = await this.api.createPoll(this.code(), payload);
+      console.log('CREATE POLL RESPONSE:', res); // 👈 ADD THIS
 
       if (addAnother) {
         this.question.set('');
         this.options.set(['', '']);
       } else {
-        this.router.navigate(['/host', this.code(), 'share'], { queryParams: { pollId: res.pollId } });
+     if (!res?.id) {
+       throw new Error('pollId missing from backend');
       }
+
+this.router.navigate(['/host', this.code(), 'share'], { 
+  queryParams: { pollId: res.id } 
+});      }
     } catch (e: any) {
       this.error.set(e?.message ?? 'Failed to create poll');
     } finally {

@@ -682,22 +682,19 @@ confirmMessage = signal('');
 
 const active = await this.pollApi.getActivePoll(code);
 
-if (active?.poll) {
-  pollData = active.poll;
-} else {
-  const last = await firstValueFrom(this.pollApi.getLastPoll(code));
-  pollData = last?.poll ?? null;
-}
+if (active?.poll && (active.poll.status === 'live' || active.poll.status === 'ended')) {
+  this.realtime.activePoll.set(active.poll);
 
-if (pollData) {
-  this.realtime.activePoll.set(pollData);
-
-  const rows = (pollData.options ?? []).map((opt: any) => ({
+  const rows = (active.poll.options ?? []).map((opt: any) => ({
     optionId: String(opt._id),
     count: Number(opt.votes ?? 0)
   }));
 
   this.realtime.results.set(rows);
+} else {
+  // ✅ no poll yet → waiting screen
+  this.realtime.activePoll.set(null);
+  this.realtime.results.set([]);
 }
 
       this.tick = setInterval(() => this.now.set(Date.now()), 250);

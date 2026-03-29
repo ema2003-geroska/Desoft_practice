@@ -30,36 +30,42 @@ function emitParticipants(io: Server, code: string) {
 
 export function setupRealtime(io: Server) {
   io.on('connection', (socket: Socket) => {
-    socket.on('join_session', (payload: JoinPayload) => {
-      const code = String(payload?.code ?? '').trim().toUpperCase();
-      const participantId = String(payload?.participantId ?? '').trim();
-      const name = sanitizeName(payload?.name);
+    socket.on('join_session', async (payload: JoinPayload) => {
+  const code = String(payload?.code ?? '').trim().toUpperCase();
+  const participantId = String(payload?.participantId ?? '').trim();
+  const name = sanitizeName(payload?.name);
 
-      if (!code || !participantId) return;
+  if (!code || !participantId) return;
 
-      socket.data.sessionCode = code;
-      socket.data.participantId = participantId;
-      socket.data.participantName = name;
+  socket.data.sessionCode = code;
+  socket.data.participantId = participantId;
+  socket.data.participantName = name;
 
-      socket.join(roomName(code));
+  socket.join(roomName(code));
 
-      if (!participantsBySession.has(code)) {
-        participantsBySession.set(code, new Map<string, { name: string; joinedAt: string }>());
-      }
+  if (!participantsBySession.has(code)) {
+    participantsBySession.set(code, new Map<string, { name: string; joinedAt: string }>());
+  }
 
-      const map = participantsBySession.get(code)!;
-      const existing = map.get(participantId);
+  const map = participantsBySession.get(code)!;
+  const existing = map.get(participantId);
 
-      map.set(participantId, {
-        name,
-        joinedAt: existing?.joinedAt ?? new Date().toISOString()
-      });
+  map.set(participantId, {
+    name,
+    joinedAt: existing?.joinedAt ?? new Date().toISOString()
+  });
 
-      const count = map.size;
-      io.to(roomName(code)).emit('participant_count_updated', { count });
+  const count = map.size;
+  io.to(roomName(code)).emit('participant_count_updated', { count });
 
-      emitParticipants(io, code);
-    });
+  emitParticipants(io, code);
+
+  // 🔹 NEW: emit active poll if one is live
+  const activePoll = await PollModel.findOne({ sessionCode: code, status: 'live' });
+  if (activePoll) {
+    socket.emit('poll:update', activePoll.toObject());
+  }
+});
 
     socket.on('vote', async (data) => {
   const { pollId, sessionCode, optionId, participantId, name } = data;

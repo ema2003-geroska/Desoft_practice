@@ -39,8 +39,13 @@ export class RealtimeService {
     });
 
     // poll started
-    this.socket.on('poll_started', (poll: any) => {
-      this.activePoll.set(poll);
+  this.socket.on('poll_started', (poll: any) => {
+  const currentId = this.lastPollId();
+  const incomingId = String(poll?.id ?? poll?._id ?? '');
+
+  // ❗ ignore stale events
+  if (currentId && incomingId && incomingId !== currentId) return;
+        this.activePoll.set(poll);
       this.comments.set([]);
 
       const pid = String(poll?.id ?? poll?._id ?? '');

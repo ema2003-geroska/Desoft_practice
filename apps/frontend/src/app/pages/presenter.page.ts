@@ -665,78 +665,90 @@ resultsForDisplay = computed(() => {
   // INIT (kept improved version)
   // -------------------------
 
- async ngOnInit() {
+async ngOnInit() {
   const code = String(this.route.snapshot.paramMap.get('code') ?? '').toUpperCase();
   this.code.set(code);
 
-  // ✅ 1. RESTORE instantly from cache
-  const cached = localStorage.getItem('activePoll');
- if (cached) {
+  const previewId = String(this.route.snapshot.queryParamMap.get('pollId') ?? '').trim();
+
+  // 1️⃣ Always fetch poll from query param if exists
+  let pollData: any = null;
+  if (previewId) {
+    try {
+      pollData = await this.pollApi.getPoll(code, previewId);
+      if (pollData?._id) {
+        this.realtime.activePoll.set(pollData);
+        const rows = (pollData.options ?? []).map((opt: any) => ({
+          optionId: String(opt._id),
+          count: Number(opt.votes ?? 0),
+        }));
+        this.realtime.results.set(rows);
+        localStorage.setItem('activePoll', JSON.stringify(pollData));
+      }
+    } catch (e) {
+      console.error('Failed to load poll from query param', e);
+    }
+  }
+
+  // 2️⃣ Otherwise restore from cache
+  if (!this.realtime.activePoll()) {
+    const cached = localStorage.getItem('activePoll');
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        if (parsed?._id && parsed?.status === 'active') {
+          this.realtime.activePoll.set(parsed);
+          const rows = (parsed.options ?? []).map((opt: any) => ({
+            optionId: String(opt._id),
+            count: Number(opt.votes ?? 0),
+          }));
+          this.realtime.results.set(rows);
+        }
+      } catch {}
+    }
+  }
+
+  // 3️⃣ Fallback to getActivePoll or last poll
+ if (!this.realtime.activePoll()) {
   try {
-    const parsed = JSON.parse(cached);
-    this.realtime.activePoll.set(parsed);
-
-    // ✅ ALSO RESTORE RESULTS
-    const rows = (parsed.options ?? []).map((opt: any) => ({
-      optionId: String(opt._id),
-      count: Number(opt.votes ?? 0)
-    }));
-
-    this.realtime.results.set(rows);
-
-  } catch {}
-}
-  try {
-    await this.sessionApi.getSession(code);
-
-    this.realtime.joinSession(code, this.participantId(), 'Presenter');
-
-    // ✅ 2. Try active poll
-    let pollData: any = null;
-
     const active = await this.pollApi.getActivePoll(code);
 
-    if (active?.poll) {
-     pollData = await this.pollApi.getPoll(code, active.poll._id);
-    } else {
-      // ✅ 3. fallback → last poll
-      const last = await firstValueFrom(this.pollApi.getLastPoll(code));
-      pollData = last?.poll ?? null;    }
-
-    if (pollData) {
-  this.realtime.activePoll.set(pollData);
-
-  // ✅ RESTORE RESULTS FROM POLL
-  const rows = (pollData.options ?? []).map((opt: any) => ({
-    optionId: String(opt._id),
-    count: Number(opt.votes ?? 0)
-  }));
-
-  this.realtime.results.set(rows);
-
-  localStorage.setItem('activePoll', JSON.stringify(pollData));
-}
-
-    const previewId = String(this.route.snapshot.queryParamMap.get('pollId') ?? '').trim();
-    if (previewId && !this.realtime.activePoll()) {
-      const poll = await this.pollApi.getPoll(code, previewId);
-      this.realtime.activePoll.set(poll);
-
-      localStorage.setItem('activePoll', JSON.stringify(poll));
+    if (active?.poll?._id) {
+      pollData = await this.pollApi.getPoll(code, active.poll._id);
     }
 
-    this.tick = setInterval(() => this.now.set(Date.now()), 250);
+    if (pollData?._id && pollData?.status === 'live') {
+      this.realtime.activePoll.set(pollData);
 
+      const rows = (pollData.options ?? []).map((opt: any) => ({
+        optionId: String(opt._id),
+        count: Number(opt.votes ?? 0),
+      }));
+
+      this.realtime.results.set(rows);
+      localStorage.setItem('activePoll', JSON.stringify(pollData));
+    }
+  } catch (e: any) {
+    this.error.set(e?.message ?? 'Session not found');
+  }
+}
+
+  // 4️⃣ Join session
+  try {
+    await this.sessionApi.getSession(code);
+    this.realtime.joinSession(code, this.participantId(), 'Presenter');
   } catch (e: any) {
     this.error.set(e?.message ?? 'Session not found');
   }
 
-  const pending = localStorage.getItem('pendingPoll');
+  // 5️⃣ Start clock tick
+  this.tick = setInterval(() => this.now.set(Date.now()), 250);
 
+  // 6️⃣ Handle pending poll save
+  const pending = localStorage.getItem('pendingPoll');
   if (pending) {
     await this.pollApi.savePoll(pending);
     localStorage.removeItem('pendingPoll');
-
     toast.success('✅ Poll saved to your profile');
     this.pollSaved.set(true);
   }
