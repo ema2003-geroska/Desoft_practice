@@ -37,5 +37,9 @@ temp/
 # IDE
 .idea/
 
+.vite/
+
 # Misc
 *.swp
+
+.app.ts/
