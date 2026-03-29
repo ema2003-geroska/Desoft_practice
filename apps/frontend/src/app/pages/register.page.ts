@@ -173,20 +173,14 @@ async register(){
    return;
  }
 
- try{
-
-  await this.api.register(
-    this.email(),
-    this.password()
-  );
-  alert('Account created. Please login.');
-  // redirect to login after success
-  this.router.navigate(['/auth/login']);
-
- }
- catch(e:any){
+try {
+  await this.api.register(this.email(), this.password());
+  alert('Account created. Please login.'); // ✅ clean message
+  this.router.navigate(['/auth/login']); // redirect to login
+} catch(e: any) {
   this.error.set(e?.message ?? 'Register failed');
- }
+}
+
 
 }
 

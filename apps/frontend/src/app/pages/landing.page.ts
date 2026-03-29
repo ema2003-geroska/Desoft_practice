@@ -15,7 +15,7 @@ import { ShellComponent } from '../shared/shell.component';
   height: 100dvh;
   overflow: hidden;
   border-radius: 18px;
-  padding: 0; /* ✅ remove extra padding that can cause clipping */
+  padding: 0; 
 }
 
     .bg::before {

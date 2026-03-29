@@ -17,7 +17,6 @@ import { PollApiService } from '../core/poll-api.service';
       <h1>My Polls</h1>
 
       <div class="topActions">
-        <button class="createBtn" (click)="createPoll()">+ New Poll</button>
         <button class="logoutBtn" (click)="confirmLogout()">Logout</button>
         <button class="exitBtn" (click)="confirmExit()">Exit</button>
       </div>
@@ -224,14 +223,6 @@ color:white;
 cursor:pointer;
 }
 
-.createBtn{
-background:#7c5cff;
-padding:10px 16px;
-border-radius:10px;
-border:none;
-color:white;
-cursor:pointer;
-}
 .deleteBtn{
 background:#ef4444;
 }
@@ -306,6 +297,30 @@ overflow:hidden;
 .progressFill{
 height:100%;
 background:linear-gradient(90deg,#7c5cff,#6fd3ff);
+}
+
+.emptyState{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 300px; /* adjust if needed */
+  text-align: center;
+  gap: 12px;
+}
+
+.emptyState h2{
+  margin:0;
+  font-size:24px;
+}
+
+.emptyState p{
+  margin:0;
+  opacity:.7;
+}
+
+.emptyState .createBtn{
+  margin-top:10px;
 }
 `]
 })

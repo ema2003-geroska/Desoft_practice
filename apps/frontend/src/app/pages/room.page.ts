@@ -339,11 +339,18 @@ import { firstValueFrom } from 'rxjs';
                   </div>
                 }
               }
+              
             </div>
 
             <div style="margin-top:14px; display:flex; justify-content:flex-end;">
-              <button type="button" (click)="exitToLanding()">Exit</button>
-            </div>
+  <button
+    type="button"
+    (click)="confirmExit()"
+    [disabled]="!hasVotedThisPoll() && !justVoted()"
+  >
+    Exit
+  </button>
+</div>
           }
         </div>
 
@@ -416,6 +423,17 @@ import { firstValueFrom } from 'rxjs';
           </div>
         </div>
       }
+      <div class="modalBack" *ngIf="showConfirm() && confirmType() === 'exit'">
+  <div class="modal">
+    <h3>⚠️ Confirmation</h3>
+    <p>{{ confirmMessage() }}</p>
+
+    <div style="margin-top:14px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+    <button type="button" (click)="handleConfirm()">Yes.</button>
+    <button type="button" (click)="closeConfirm()">No.</button>
+    </div>
+  </div>
+</div>
     </app-shell>
   `
 })

@@ -17,8 +17,6 @@ import { ShellComponent } from '../shared/shell.component';
       padding: 18px;
     }
 
-    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-
     label {
       font-weight: 900;
       opacity: 0.85;
@@ -54,11 +52,13 @@ import { ShellComponent } from '../shared/shell.component';
       cursor: pointer;
       transition: transform .12s ease, background .12s ease, border-color .12s ease, opacity .12s ease;
     }
+
     button:hover {
       transform: translateY(-1px);
       background: rgba(124,92,255,0.28);
       border-color: rgba(124,92,255,0.82);
     }
+
     button:disabled { opacity: 0.55; cursor: not-allowed; transform:none; }
 
     .btnGhost {
@@ -76,20 +76,9 @@ import { ShellComponent } from '../shared/shell.component';
     }
   `],
   template: `
-    <app-shell title="Join Poll" subtitle="Enter your name, then paste the room link or session code.">
+    <app-shell title="Join Poll" subtitle="Paste the room link or session code.">
 
       <div class="card">
-
-        <!-- ✅ NEW: name input -->
-        <label>What’s your name?</label>
-        <input
-          [value]="name()"
-          (input)="name.set(($any($event.target).value || '').toString())"
-          placeholder="e.g. Ema"
-          maxlength="32"
-        />
-
-        <div style="height:12px;"></div>
 
         <label>Session code or link</label>
         <input
@@ -110,7 +99,7 @@ import { ShellComponent } from '../shared/shell.component';
           <button
             type="button"
             (click)="join()"
-            [disabled]="!raw().trim() || !name().trim()"
+            [disabled]="!raw().trim()"
           >
             Join
           </button>
@@ -126,22 +115,12 @@ import { ShellComponent } from '../shared/shell.component';
 })
 export class JoinPage {
   raw = signal('');
-  name = signal(localStorage.getItem('pulselive:name') ?? '');
   error = signal<string | null>(null);
 
   constructor(public router: Router) {}
 
   join() {
     this.error.set(null);
-
-    const n = this.name().trim();
-    if (!n) {
-      this.error.set('Please enter your name.');
-      return;
-    }
-
-    // save name for RoomPage to read later
-    localStorage.setItem('pulselive:name', n.slice(0, 32));
 
     const v = this.raw().trim();
     if (!v) return;
