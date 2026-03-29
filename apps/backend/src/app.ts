@@ -6,13 +6,6 @@ import voteRoutes from './routes/vote.routes';
 export function createApp() {
   const app = express();
 
-  // ✅ allow localhost + your LAN IP + any LAN IP on port 4200
-  const allowedOrigins = new Set([
-    'http://localhost:4200',
-    'http://127.0.0.1:4200',
-    'http://192.168.1.32:4200',
-  ]);
-
  app.use(cors({
   origin: true,        // reflect request origin
   credentials: true,   // allow cookies/auth headers
