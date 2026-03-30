@@ -29,19 +29,30 @@ Live polls for meetings, classes and events
  (input)="email.set($any($event.target).value)"
 />
 
-<input
- type="password"
- placeholder="Password"
- [value]="password()"
- (input)="password.set($any($event.target).value)"
-/>
+<div style="position:relative;">
+  <input
+    [type]="showPassword() ? 'text' : 'password'"
+    placeholder="Password"
+    [value]="password()"
+    (input)="password.set($any($event.target).value)"
+  />
+  <span
+    (click)="showPassword.set(!showPassword())"
+    style="position:absolute; right:12px; top:50%; transform:translateY(-50%); cursor:pointer;"
+  >
+    {{ showPassword() ? '🙈' : '👁️' }}
+  </span>
+</div>
+@if(formMessage()){
+  <p class="error">{{ formMessage() }}</p>
+}
 
 <button type="button" class="backBtn" (click)="goBack()">
 ← Back
 </button>
 
-<button type="submit" [disabled]="loading()">
-Login
+<button type="submit" [disabled]="loading() || !isFormValid()">
+  Login
 </button>
 
 <p class="switch">
@@ -152,6 +163,7 @@ email=signal('');
 password=signal('');
 error=signal<string|null>(null);
 loading = signal(false);
+showPassword = signal(false);
 
 constructor(
 private api:AuthApiService,
@@ -183,6 +195,19 @@ async login(){
  }
 
 }
+isFormValid = () => {
+  return this.isValidEmail(this.email()) && this.password().length >= 6;
+};
+
+formMessage = () => {
+  if (!this.email()) return 'Please enter your email';
+  if (!this.isValidEmail(this.email())) return 'Invalid email format';
+
+  if (!this.password()) return 'Please enter your password';
+  if (this.password().length < 6) return 'Password must be at least 6 characters';
+
+  return '';
+};
 
 goBack(){
     this.router.navigate(['/']);

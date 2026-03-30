@@ -21,25 +21,51 @@ import { RouterModule } from '@angular/router';
  placeholder="Enter a valid email"
  [value]="email()"
  (input)="email.set($any($event.target).value)"
-/>
+ />
 
-<input
- type="password"
- placeholder="Enter password with at least 6 characters"
- [value]="password()"
- (input)="password.set($any($event.target).value)"
-/>
+<div style="position:relative;">
+  <input
+    [type]="showPassword() ? 'text' : 'password'"
+    placeholder="Enter password with at least 6 characters"
+    [value]="password()"
+    (input)="password.set($any($event.target).value)"
+  />
+  <span
+  (click)="showPassword.set(!showPassword())"
+  style="position:absolute; right:12px; top:50%; transform:translateY(-50%); cursor:pointer;"
+>
+  {{ showPassword() ? '🙈' : '👁️' }}
+</span>
+</div>
 
-<input
- type="password"
- placeholder="Confirm password"
- [value]="confirmPassword()"
- (input)="confirmPassword.set($any($event.target).value)"
-/>
+<div style="position:relative;">
+  <input
+    [type]="showConfirmPassword() ? 'text' : 'password'"
+    placeholder="Confirm password"
+    [value]="confirmPassword()"
+    (input)="confirmPassword.set($any($event.target).value)"
+  />
+ <span
+  (click)="showConfirmPassword.set(!showConfirmPassword())"
+  style="position:absolute; right:12px; top:50%; transform:translateY(-50%); cursor:pointer;"
+>
+  {{ showConfirmPassword() ? '🙈' : '👁️' }}
+</span>
+</div>
 
+@if(success()){
+  <p class="success">{{ success() }}</p>
+}
+
+@if(formMessage()){
+  <p class="error">{{ formMessage() }}</p>
+}
 <button class="backBtn" (click)="goBack()">← Back</button>
 
-<button (click)="register()">Register</button>
+<button 
+  (click)="register()"
+  [disabled]="!isFormValid()">Register
+</button>
 
 <p class="switch">
 Already have an account?
@@ -135,6 +161,11 @@ margin-bottom:5px;
 font-size:13px;
 margin-top:10px;
 }
+.success{
+  color:#22c55e;
+  font-size:13px;
+  font-weight:800;
+}
 
 .error{
 color:#ff5c7a;
@@ -148,6 +179,9 @@ email=signal('');
 password=signal('');
 confirmPassword = signal('');
 error=signal<string|null>(null);
+success = signal('');
+showPassword = signal(false);
+showConfirmPassword = signal(false);
 
 constructor(
 private api:AuthApiService,
@@ -175,14 +209,36 @@ async register(){
 
 try {
   await this.api.register(this.email(), this.password());
-  alert('Account created. Please login.'); // ✅ clean message
-  this.router.navigate(['/auth/login']); // redirect to login
+  this.success.set('Account created successfully. Please login.');
+
+setTimeout(() => {
+  this.router.navigate(['/auth/login']);
+}, 4000);
 } catch(e: any) {
   this.error.set(e?.message ?? 'Register failed');
 }
 
-
 }
+isFormValid = () => {
+  return (
+    this.isValidEmail(this.email()) &&
+    this.password().length >= 6 &&
+    this.password() === this.confirmPassword()
+  );
+};
+
+formMessage = () => {
+  if (!this.email()) return 'Please enter your email';
+  if (!this.isValidEmail(this.email())) return 'Invalid email format';
+
+  if (!this.password()) return 'Please enter a password';
+  if (this.password().length < 6) return 'Password must be at least 6 characters';
+
+  if (!this.confirmPassword()) return 'Please confirm your password';
+  if (this.password() !== this.confirmPassword()) return 'Passwords do not match';
+
+  return '';
+};
 
 isValidEmail(email:string){
  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);

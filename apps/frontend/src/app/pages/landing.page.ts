@@ -73,14 +73,14 @@ import { ShellComponent } from '../shared/shell.component';
       100% { transform: translate3d(0, 0, 0); }
     }
 
-    /* Center hero */
-    .center {
-      position: relative;
-      z-index: 2;
-      display: grid;
-      place-items: center;
-      padding: 22px;
-    }
+   .center {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 14px;
+}
 
     /* Glass card + hover */
     .heroCard {
@@ -194,7 +194,8 @@ import { ShellComponent } from '../shared/shell.component';
     }
 
    .btn {
-  display: inline-flex;
+  display: flex;
+  width: 100%;
   justify-content: center;
   align-items: center;
   height: 46px;
@@ -207,34 +208,11 @@ import { ShellComponent } from '../shared/shell.component';
   transition: transform .12s ease, background .12s ease, border-color .12s ease, opacity .12s ease;
 }
 
-.myPollsBtn{
-margin-top:20px;
-display:block;
-margin-left:auto;
-margin-right:auto;
-
-border:1px solid rgba(255,255,255,0.2);
-background:rgba(255,255,255,0.08);
-
-padding:12px 22px;
-border-radius:16px;
-
-font-weight:900;
-cursor:pointer;
-transition:.2s;
-}
-
-.myPollsBtn:hover{
-background:rgba(124,92,255,0.2);
-border-color:rgba(124,92,255,0.7);
-}
-
 .btn:hover {
   transform: translateY(-1px);
   background: rgba(124,92,255,0.28);
   border-color: rgba(124,92,255,0.82);
 }
-
 
     /* Steps (modern) */
     .steps {
@@ -297,23 +275,8 @@ border-color:rgba(124,92,255,0.7);
       font-size: 13px;
       font-weight: 700;
     }
-.bg { height: 100dvh; }
 :host { height: 100dvh; overflow: hidden; }
-/* ✅ ensure content fits without scrolling */
-.center {
-  height: 100%;
-  padding: 14px;
-}
 
-.heroCard {
-  max-height: calc(100dvh - 28px);
-  overflow: hidden;        /* no scroll */
-  padding: 22px;
-}
-
-.steps {
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-}
 
 /* ✅ phone layout: 1 column, smaller spacing */
 @media (max-width: 480px) {
@@ -341,8 +304,21 @@ border-color:rgba(124,92,255,0.7);
   .step { padding: 12px; }
 }
 .heroCard {
+  width: min(920px, 100%);
   max-height: calc(100dvh - 28px);
-  overflow: hidden; /* keep page stable */
+  overflow: hidden;
+
+  border-radius: 26px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 60px rgba(0,0,0,0.36);
+
+  padding: 22px;
+
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  animation: fadeUp .5s ease both;
+
   display: flex;
   flex-direction: column;
 }
@@ -353,11 +329,12 @@ border-color:rgba(124,92,255,0.7);
   overflow: auto;
   padding-right: 6px; /* room for scrollbar on desktop */
 }
-
-/* Mobile: keep steps in 1 column and ensure scroll works nicely */
-@media (max-width: 480px) {
-  .steps { grid-template-columns: 1fr; }
+.actions .btn:nth-child(3) {
+  grid-column: 1 / -1;   /* span full width */
+  justify-self: center;  /* center it */
+  width: 220px;          /* same visual size */
 }
+
   `],
   template: `
     <app-shell [title]="''" [subtitle]="''">
