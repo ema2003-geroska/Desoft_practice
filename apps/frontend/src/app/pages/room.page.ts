@@ -417,7 +417,6 @@ import { firstValueFrom } from 'rxjs';
             </div>
 
             <div style="margin-top:14px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
-              <button type="button" (click)="exitToLanding()">Cancel</button>
               <button type="button" (click)="saveNameAndJoin()" [disabled]="!name().trim()">Continue</button>
             </div>
           </div>

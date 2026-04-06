@@ -24,6 +24,10 @@ export class RealtimeService {
 
   //user's name
   participants = signal<{ participantId: string; name: string; joinedAt: string }[]>([]);
+on(event: string, handler: (data: any) => void) {
+  this.socket?.on(event, handler);
+}
+
 
   connect() {
     if (this.socket) return;

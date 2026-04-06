@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, computed, signal, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, signal, ElementRef, ViewChild, effect } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
@@ -11,7 +11,6 @@ import { ResultsChartComponent } from '../shared/results-chart.component';
 import { ResultsPieComponent } from '../shared/results-pie.component';
 import { AuthApiService } from '../core/auth-api.service';
 import toast from "react-hot-toast";
-import { firstValueFrom } from 'rxjs';
 
 type ResultRow = { optionId: string; text: string; count: number; percent: number };
 
@@ -197,6 +196,125 @@ type ResultRow = { optionId: string; text: string; count: number; percent: numbe
 .chart-container {
   min-height: 300px;
 }
+.voteFeed {
+  position: fixed;
+  top: 80px;
+  right: 20px;
+  display: grid;
+  gap: 8px;
+  z-index: 9999;
+}
+
+.voteToast {
+  background: rgba(30, 41, 59, 0.95);
+  border: 1px solid rgba(124,92,255,0.6);
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-weight: 800;
+  animation: slideIn 0.2s ease;
+}
+.sidePanel {
+  position: fixed;
+  right: 20px;
+  top: 160px;
+  width: 220px;
+  background: rgba(15,23,42,0.95);
+  border: 1px solid rgba(124,92,255,0.4);
+  border-radius: 16px;
+  padding: 14px;
+  z-index: 1000;
+}
+
+.sidePanel {
+  position: fixed;
+  right: 20px;
+  top: 120px;
+  width: 240px;
+
+  padding: 16px;
+  border-radius: 16px;
+
+  background: linear-gradient(
+    135deg,
+    rgba(20, 30, 60, 0.95),
+    rgba(10, 15, 30, 0.95)
+  );
+
+  border: 1px solid rgba(255, 255, 255, 0.12);
+
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(14px);
+
+  animation: slideIn 0.3s ease;
+}
+
+.sidePanel h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.voterItem {
+  padding: 6px 10px;
+  margin-top: 6px;
+
+  border-radius: 10px;
+
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.08);
+
+  font-weight: 700;
+  font-size: 13px;
+
+  transition: 0.2s;
+}
+
+.voterItem:hover {
+  background: rgba(255,255,255,0.12);
+  transform: translateX(4px);
+}
+.endedBanner {
+  margin: 12px 0;
+  padding: 12px 16px;
+
+  border-radius: 12px;
+
+  background: linear-gradient(90deg, #22c55e, #16a34a);
+  color: white;
+
+  font-weight: 900;
+  text-align: center;
+
+  animation: fadeSlide 0.4s ease;
+}
+.glow {
+  animation: pulseGlow 0.8s ease;
+}
+
+@keyframes pulseGlow {
+  0% {
+    box-shadow: 0 0 0px rgba(34,197,94,0);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(34,197,94,0.8);
+    transform: scale(1.05);
+  }
+  100% {
+    box-shadow: 0 0 0px rgba(34,197,94,0);
+    transform: scale(1);
+  }
+}
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideIn {
+  from { transform: translateX(20px); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
   `],
   template: `
     <div class="page">
@@ -212,6 +330,11 @@ type ResultRow = { optionId: string; text: string; count: number; percent: numbe
           }
         </div>
       </div>
+      @if (pollEndedMessage()) {
+  <div class="endedBanner">
+    ✅ Poll ended
+  </div>
+}
 
       @if (error()) {
         <p style="color:#ff5c7a; font-weight:900;">{{ error() }}</p>
@@ -247,11 +370,31 @@ type ResultRow = { optionId: string; text: string; count: number; percent: numbe
           </div>
 
           @if (chartType() === 'bar') {
-            <app-results-chart [rows]="resultsForDisplay()"></app-results-chart>
-          } @else {
+<app-results-chart
+  [rows]="resultsForDisplay()"
+  [highlightedOption]="highlightedOption()"
+  (hoverOption)="hoveredOption.set($event)"
+  [attr.data-version]="totalVotes()"
+></app-results-chart>        } @else {
             <app-results-pie [rows]="resultsForDisplay()"></app-results-pie>
           }
         </div>
+
+        @if (hoveredOption()) {
+  <div class="sidePanel">
+    <h3>
+      {{ hoveredOption().text }} ({{ hoveredOption().count }})
+    </h3>
+
+    @if (hoveredOption().voters?.length === 0) {
+      <p>No votes yet</p>
+    } @else {
+      @for (v of hoveredOption().voters; track v.participantId) {
+        <div class="voterItem">{{ v.name }}</div>
+      }
+    }
+  </div>
+}
 
         <div class="sectionCard">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -272,6 +415,12 @@ type ResultRow = { optionId: string; text: string; count: number; percent: numbe
             </div>
           }
         </div>
+
+        <div class="voteFeed">
+  @for (m of voteMessages(); track m.id) {
+    <div class="voteToast">{{ m.text }}</div>
+  }
+</div>
 
         @if (showComments()) {
           <div class="sectionCard">
@@ -448,6 +597,11 @@ export class PresenterPage implements OnInit, OnDestroy {
   showConfirm = signal(false);
   confirmType = signal<'logout' | 'exit' | null>(null);
   confirmMessage = signal('');
+  voteMessages = signal<{ id: number; text: string }[]>([]);
+  private voteMsgId = 0;
+highlightedOption = signal<string | null>(null);
+hoveredOption = signal<any | null>(null);
+pollEndedMessage = signal(false);
 
   participantsForDisplay = computed(() => {
     return (this.realtime.participants() ?? [])
@@ -474,25 +628,29 @@ export class PresenterPage implements OnInit, OnDestroy {
     return this.secondsLeft() === 0;
   });
 
-  // ✅ UPDATED resultsForDisplay using realtime map
 resultsForDisplay = computed(() => {
   const p: any = this.poll();
-  const rows = this.realtime.results();
-  if (!p || !rows) return [];
+  if (!p) return [];
 
-  const total = Math.max(1, rows.reduce((sum, r) => sum + (r.count ?? 0), 0));
+  const total = Math.max(
+    1,
+    (p.options ?? []).reduce(
+      (sum: number, o: any) => sum + (o.voters?.length ?? 0),
+      0
+    )
+  );
 
-  return(p.options ?? []).map((opt: any) => {
-  const row = rows.find(r => String(r.optionId) === String(opt._id));
-  const count = row?.count ?? 0;
+  return (p.options ?? []).map((opt: any) => {
+    const count = opt.voters?.length ?? 0;
 
-  return {
-    optionId: String(opt._id),
-    text: String(opt.text ?? ''),
-    count,
-    percent: Math.round((count / total) * 100)
-  };
-});
+    return {
+      optionId: String(opt._id),
+      text: String(opt.text ?? ''),
+      count,
+      percent: Math.round((count / total) * 100),
+      voters: opt.voters ?? []
+    };
+  });
 });
 
   nameById = computed(() => {
@@ -732,6 +890,58 @@ async ngOnInit() {
     this.error.set(e?.message ?? 'Session not found');
   }
 }
+this.realtime.on('vote_cast', (data: any) => {
+
+  // 🔔 toast
+  const msg = {
+    id: ++this.voteMsgId,
+    text: `${data.name} voted ${data.optionText}`
+  };
+
+  this.voteMessages.update(v => [...v, msg]);
+
+  setTimeout(() => {
+    this.voteMessages.update(v => v.filter(x => x.id !== msg.id));
+  }, 2500);
+
+  // ✨ highlight
+  this.highlightedOption.set(data.optionId);
+  setTimeout(() => this.highlightedOption.set(null), 800);
+
+  const p: any = this.realtime.activePoll();
+  if (!p) return;
+
+  const option = p.options?.find(
+    (o: any) => String(o._id) === String(data.optionId)
+  );
+  if (!option) return;
+
+  if (!option.voters) option.voters = [];
+
+  // ✅ prevent duplicates
+  const exists = option.voters.some(
+    (v: any) => v.participantId === data.participantId
+  );
+
+  if (!exists) {
+    option.voters = [
+      ...option.voters,
+      {
+        participantId: data.participantId,
+        name: data.name
+      }
+    ];
+  }
+
+  // ✅ ALWAYS sync votes count
+  option.votes = option.voters.length;
+
+  // ✅ trigger change detection properly
+  this.realtime.activePoll.set({
+    ...p,
+    options: [...p.options]
+  });
+});
 
   // 4️⃣ Join session
   try {
@@ -752,6 +962,20 @@ async ngOnInit() {
     toast.success('✅ Poll saved to your profile');
     this.pollSaved.set(true);
   }
+
+ let shown = false;
+
+effect(() => {
+  if (this.isEnded() && !shown) {
+    shown = true;
+
+    this.pollEndedMessage.set(true);
+
+    setTimeout(() => {
+      this.pollEndedMessage.set(false);
+    }, 3000);
+  }
+});
 }
 
   // -------------------------
