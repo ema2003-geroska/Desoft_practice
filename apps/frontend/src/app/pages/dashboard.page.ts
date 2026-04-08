@@ -13,14 +13,20 @@ import { PollApiService } from '../core/poll-api.service';
 <div class="page">
   <div class="dashboard">
 
-    <div class="topBar">
-      <h1>My Polls</h1>
+   <div class="topBar">
 
-      <div class="topActions">
-        <button class="logoutBtn" (click)="confirmLogout()">Logout</button>
-        <button class="exitBtn" (click)="confirmExit()">Exit</button>
-      </div>
-    </div>
+  <div class="welcomeText">
+    Welcome, {{ userEmail }} 👋
+  </div>
+
+  <h1>My Polls</h1>
+
+  <div class="topActions">
+    <button class="logoutBtn" (click)="confirmLogout()">Logout</button>
+    <button class="exitBtn" (click)="confirmExit()">Exit</button>
+  </div>
+
+</div>
 
     @if(polls().length === 0){
 
@@ -41,60 +47,37 @@ import { PollApiService } from '../core/poll-api.service';
             <!-- HEADER -->
             <div class="pollHeader">
               <h3>{{poll.question}}</h3>
-              <span class="sessionCode">Session: {{poll.sessionCode}}</span>
+              <span class="sessionCode">Session code: {{poll.sessionCode}}</span>
             </div>
 
             <!-- OPTIONS -->
             <div class="options">
-              @for(opt of poll.options; track opt.text){
-                <div class="optionRow">
-                 <span>{{opt.text}}</span>
-                 <div class="optionRight">
-                  <span>{{opt.votes || 0}}</span>
-                 </div>
-             <div class="progress">
-              <div 
+              @for(opt of poll.options; track opt.text; let i = $index){
+         <div class="optionRow">
+  <span class="optionText">{{opt.text}}</span>
+  <span class="optionVotes">{{opt.votes || 0}}</span>
+</div>
+
+@if(poll.options.length > 2 && i !== poll.options.length - 1){
+    <div class="progress">
+    <div 
       class="progressFill"
       [style.width.%]="getPercentage(opt.votes, poll.totalVotes)">
     </div>
   </div>
-</div>
+}
+
               }
             </div>
-
+<div class="chartHint">
+  Hover on chart to see who voted.
+</div>
             <!-- CHART -->
             <canvas id="chart-{{poll._id}}" height="80"></canvas>
 
-            <!-- COMMENTS -->
-            @if(poll.comments?.length){
-              <div class="comments">
-                <h4>Comments</h4>
-                @for(c of poll.comments; track c._id){
-                  <div class="comment">
-                    {{c.text}}
-                  </div>
-                }
-              </div>
-            }
-
-            <!-- STATS -->
-            <div class="pollStats">
-              <div class="stat">
-                <span>Votes</span>
-                <b>{{poll.totalVotes}}</b>
-              </div>
-              <div class="stat">
-                <span>Participants</span>
-                <b>{{poll.participants}}</b>
-              </div>
-            </div>
-
             <!-- ACTIONS -->
             <div class="pollActions">
-              <button (click)="viewPoll(poll)">View</button>
-              <button class="deleteBtn" (click)="confirmDelete(poll._id)">
-              Delete
-             </button>
+           <button class="deleteBtn" (click)="confirmDelete(poll._id)">Delete</button>
             </div>
 
           </div>
@@ -118,7 +101,22 @@ import { PollApiService } from '../core/poll-api.service';
         </div>
       </div>
     }
+  @if(chartPopup()){
+      <div 
+        class="chartPopup"
+        [style.left.px]="chartPopup().x + 10"
+        [style.top.px]="chartPopup().y + 10"
+      >
+        <b>{{chartPopup().text}}</b>
 
+        @if(chartPopup().voters.length){
+          @for(v of chartPopup().voters; track v){
+          <div>{{ getVoterName(v) }}</div>}
+        } @else {
+          <div>No votes</div>
+        }
+      </div>
+    }
   </div>
 </div>
 `,
@@ -142,6 +140,7 @@ display:flex;
 gap:10px;
 }
 
+
 .pollGrid{
 display:grid;
 grid-template-columns:repeat(auto-fill,minmax(320px,1fr));
@@ -149,20 +148,49 @@ gap:20px;
 }
 
 .pollCard{
-background:#0f172a;
-padding:18px;
-border-radius:18px;
-box-shadow:0 10px 30px rgba(0,0,0,.4);
-transition:.25s;
+  background:#0f172a;
+  padding:18px;
+  border-radius:18px;
+  box-shadow:0 10px 30px rgba(0,0,0,.4);
+  transition:.25s;
+  display:flex;
+  flex-direction:column;
+  min-height: 420px; 
+}
+.chartPopup{
+  position:fixed;
+  background:#020617;
+  border:1px solid rgba(23, 12, 72, 0.1);
+  padding:10px;
+  border-radius:10px;
+  font-size:12px;
+  z-index:999;
+  pointer-events:none;
+  min-width:160px;
 }
 
 .pollCard:hover{
 transform:translateY(-4px);
 }
-
+.welcomeText{
+  position:absolute;
+  left:20px;             
+  font-size:20px;
+  opacity:.8;
+  max-width:none;
+  overflow:hidden;
+  overflow:visible;
+  white-space:nowrap;
+}
 .pollHeader h3{
 margin:0;
 font-size:18px;
+}
+.chartHint{
+  font-size:11px;
+  opacity:.5;
+  text-align:center;
+  margin-bottom:4px;
 }
 
 .sessionCode{
@@ -171,10 +199,22 @@ opacity:.6;
 }
 
 .options{
-margin:12px 0;
-display:flex;
-flex-direction:column;
-gap:6px;
+ margin:12px 0;
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+
+ max-height:180px;   
+ overflow-y:auto;
+ padding-right:4px;
+}
+.options::-webkit-scrollbar{
+  width:6px;
+}
+
+.options::-webkit-scrollbar-thumb{
+  background:#334155;
+  border-radius:6px;
 }
 
 .optionRow{
@@ -241,6 +281,24 @@ border:1px solid rgba(255,255,255,.2);
 padding:10px 14px;
 border-radius:10px;
 color:white;
+}
+.optionRow{
+  background:#1e293b;
+  padding:8px 10px;
+  border-radius:10px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.optionText{
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.optionVotes{
+  font-weight:600;
+  opacity:.8;
 }
 
 /* MODAL */
@@ -334,6 +392,8 @@ confirmType = signal<'logout' | 'exit' | 'delete' | null>(null);
 confirmMessage = signal('');
 
 deleteId = signal<string | null>(null);
+hoveredIndexMap: Record<string, number | null> = {};
+userEmail ='';
 
 constructor(
   private router: Router,
@@ -347,6 +407,9 @@ async ngOnInit(){
 
  this.polls.set(data.polls);
 
+ // ✅ GET EMAIL FROM TOKEN
+ const user = this.authApi.getCurrentUser();
+ this.userEmail = this.authApi.getUserEmail() || 'User';
  this.loading.set(false);
 
  this.renderCharts();
@@ -375,35 +438,69 @@ renderCharts(){
 
   for(const poll of this.polls()){
 
-   const canvas = document.getElementById(
-     `chart-${poll._id}`
-   ) as HTMLCanvasElement;
+    // ✅ DEFINE IT HERE
+    const maxVotes = Math.max(
+      ...poll.options.map((o:any)=>o.votes || 0),
+      1
+    );
 
-   if(!canvas) continue;
+    const canvas = document.getElementById(
+      `chart-${poll._id}`
+    ) as HTMLCanvasElement;
 
-   new Chart(canvas,{
-     type:'bar',
-     data:{
-       labels: poll.options.map((o:any)=>o.text),
-       datasets:[{
-         data: poll.options.map((o:any)=>o.votes || 0),
-         backgroundColor:'#7c5cff'
-       }]
-     },
-     options:{
-       plugins:{ legend:{ display:false }},
-       scales:{
-         y:{ display:false },
-         x:{ display:false }
-       }
-     }
-   });
+    if(!canvas) continue;
+
+    new Chart(canvas,{
+      type:'bar',
+      data:{
+        labels: poll.options.map((o:any)=>o.text),
+        datasets:[{
+          data: poll.options.map((o:any)=>{
+           const v = o.votes || 0;
+         return v === 0 ? 0.08 : v; // 👈 small visible bar
+}),
+          backgroundColor: [
+            '#ef4444','#3b82f6','#22c55e','#f59e0b','#a855f7',
+            '#06b6d4','#f97316','#14b8a6','#e11d48','#84cc16'
+          ],
+          borderRadius:6,
+          barPercentage:0.6,
+          categoryPercentage:1.0
+        }]
+      },
+      options:{
+        plugins:{ 
+          legend:{ display:false },
+          tooltip:{ enabled:false }
+        },
+        onHover: (event:any, elements:any[])=>{
+  const e = event.native || event;
+
+  if(elements.length){
+    const index = elements[0].index;
+    const opt = poll.options[index];
+
+    this.showChartPopup(e, opt);
+  }else{
+    // small delay prevents flicker
+    setTimeout(()=>this.hideChartPopup(), 100);
+  }
+},
+        scales:{
+          y:{ 
+            display:false,
+            beginAtZero:true,
+            suggestedMax: maxVotes // ✅ USED HERE
+          },
+          x:{ display:false }
+        }
+      }
+    });
 
   }
 
  },100);
 }
-
 // DELETE
 confirmDelete(id:string){
  this.deleteId.set(id);
@@ -411,11 +508,42 @@ confirmDelete(id:string){
  this.confirmMessage.set('Are you sure you want to delete this poll?');
  this.showConfirm.set(true);
 }
+chartPopup = signal<any>(null);
 
-// EXPORT
-exportPDF(id:string){
- window.open(`http://localhost:3000/api/export/${id}`);
+showChartPopup(event:any, opt:any){
+
+  let x = event.clientX || 0;
+  let y = event.clientY || 0;
+
+  const popupWidth = 180;
+  const popupHeight = 120;
+
+  // prevent overflow right
+  if(x + popupWidth > window.innerWidth){
+    x = window.innerWidth - popupWidth - 10;
+  }
+
+  // prevent overflow bottom
+  if(y + popupHeight > window.innerHeight){
+    y = window.innerHeight - popupHeight - 10;
+  }
+
+  this.chartPopup.set({
+    x,
+    y,
+    voters: opt.voters || [],
+    text: opt.text
+  });
 }
+getVoterName(v:any){
+  // adjust depending on your backend
+  return v.email || v.name || v.username || JSON.stringify(v);
+}
+
+hideChartPopup(){
+  this.chartPopup.set(null);
+}
+// EXPORT
 
 // NAV
 createPoll(){
@@ -449,7 +577,6 @@ closeConfirm(){
   this.showConfirm.set(false);
 }
 
-// HANDLE CONFIRM
 async handleConfirm(){
 
   const type = this.confirmType();
@@ -464,11 +591,18 @@ async handleConfirm(){
   }
 
   if(type === 'delete' && this.deleteId()){
-    await this.pollApi.deletePoll(this.deleteId()!);
 
-    this.polls.set(
-      this.polls().filter(p => p._id !== this.deleteId())
-    );
+    try{
+      await this.pollApi.deletePoll(this.deleteId()!);
+
+      // ✅ remove from UI AFTER success
+      this.polls.set(
+        this.polls().filter(p => p._id !== this.deleteId())
+      );
+
+    }catch(e){
+      console.error('Delete failed', e);
+    }
   }
 
   this.showConfirm.set(false);

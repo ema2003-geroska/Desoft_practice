@@ -27,7 +27,13 @@ router.post('/register', async (req,res)=>{
   password:hashed
  });
 
- const token = jwt.sign({id:user._id},JWT_SECRET);
+const token = jwt.sign(
+  { 
+    id: user._id,
+    email: user.email   // 👈 ADD THIS
+  },
+  JWT_SECRET
+);
 
  res.json({token});
 });
@@ -49,7 +55,13 @@ router.post('/login', async (req,res)=>{
   return res.status(400).json({message:'Invalid credentials'});
  }
 
- const token = jwt.sign({id:user._id},JWT_SECRET);
+ const token = jwt.sign(
+  { 
+    id: user._id,
+    email: user.email  
+  },
+  JWT_SECRET
+ );
 
  res.json({token});
 });

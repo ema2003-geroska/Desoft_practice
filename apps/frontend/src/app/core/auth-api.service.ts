@@ -65,6 +65,29 @@ return res.json();
 
 }
 
+getUserEmail(): string | null {
+  const token = localStorage.getItem('token');
+  if (!token) return null;
+
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    return payload.email;
+  } catch {
+    return null;
+  }
+}
+getCurrentUser(){
+  const token = localStorage.getItem('token');
+  if(!token) return null;
+
+  try{
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    return payload; // contains email if your backend includes it
+  }catch{
+    return null;
+  }
+}
+
 isLoggedIn(){
 return !!localStorage.getItem('token');
 }

@@ -142,8 +142,19 @@ async getMyPolls() {
 
 //delete poll in dashboard
 async deletePoll(id:string){
-  return fetch(`http://localhost:3000/api/polls/${id}`,{
-    method:'DELETE'
+  const token = localStorage.getItem('token');
+
+  const res = await fetch(`http://localhost:3000/api/polls/${id}`,{
+    method:'DELETE',
+    headers:{
+      'Authorization': `Bearer ${token}`
+    }
   });
+
+  if(!res.ok){
+    throw new Error('Delete failed');
+  }
+
+  return res.json();
 }
 }

@@ -431,6 +431,19 @@ router.get('/polls/my', authMiddleware, async (req: any, res) => {
     return res.status(500).json({ message: 'Failed to load polls' });
   }
 });
+router.delete('/polls/:id', authMiddleware, async (req:any,res)=>{
+
+ const poll = await PollModel.findOneAndDelete({
+   _id: req.params.id,
+   ownerId: req.userId
+ });
+
+ if(!poll){
+   return res.status(404).json({message:'Not found'});
+ }
+
+ res.json({success:true});
+});
 
 return router;
 }
