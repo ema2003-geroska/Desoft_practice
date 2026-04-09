@@ -577,30 +577,38 @@ closeConfirm(){
   this.showConfirm.set(false);
 }
 
-async handleConfirm(){
-
+async handleConfirm() {
   const type = this.confirmType();
 
-  if(type === 'logout'){
+  const returnToPresenter = localStorage.getItem('returnToPresenter');
+
+  if (type === 'logout') {
     this.authApi.logout();
-    this.router.navigate(['/auth/login']);
+
+    if (returnToPresenter) {
+  localStorage.removeItem('returnToPresenter');
+  this.router.navigateByUrl(returnToPresenter);
+}  else {
+      this.router.navigate(['/']); // normal users → landing
+    }
   }
 
-  if(type === 'exit'){
-    this.router.navigate(['/']);
+  if (type === 'exit') {
+    if (returnToPresenter) {
+      this.router.navigateByUrl(returnToPresenter);
+    } else {
+      this.router.navigate(['/']); // normal users → landing
+    }
   }
 
-  if(type === 'delete' && this.deleteId()){
-
-    try{
+  if (type === 'delete' && this.deleteId()) {
+    try {
       await this.pollApi.deletePoll(this.deleteId()!);
 
-      // ✅ remove from UI AFTER success
       this.polls.set(
         this.polls().filter(p => p._id !== this.deleteId())
       );
-
-    }catch(e){
+    } catch (e) {
       console.error('Delete failed', e);
     }
   }

@@ -787,31 +787,36 @@ resultsForDisplay = computed(() => {
   }
 
   goToHistory() {
-    this.router.navigate(['/dashboard']);
-  }
+  // ✅ store where user came from
+  localStorage.setItem('returnToPresenter', this.router.url);
+
+  this.router.navigate(['/dashboard']);
+}
 
   message = signal<string | null>(null);
 
   async savePollRequest() {
-    try {
-      const id = this.pollId();
-      if (!id) return;
+  try {
+    const id = this.pollId();
+    if (!id) return;
 
-      await this.pollApi.savePoll(id);
+    await this.pollApi.savePoll(id);
 
-      toast.success("Poll saved successfully!", {
-        style: {
-          borderRadius: "10px",
-          background: "#1e293b",
-          color: "#fff",
-        },
-      });
+    // ✅ TOAST
+    toast.success("Poll saved successfully!");
 
-      this.pollSaved.set(true);
-    } catch (e) {
-      console.error(e);
-    }
+    // ✅ FALLBACK UI MESSAGE
+    this.message.set("✅ Poll saved successfully!");
+
+    this.pollSaved.set(true);
+
+    // optional: auto-hide message
+    setTimeout(() => this.message.set(null), 3000);
+
+  } catch (e) {
+    console.error(e);
   }
+}
 
   constructor(
     private route: ActivatedRoute,
@@ -821,11 +826,14 @@ resultsForDisplay = computed(() => {
     private pollApi: PollApiService,
     public authApi: AuthApiService
   ) {
-     let shown = false;
+     effect(() => {
+  const pollId = this.pollId();
+  if (!pollId) return;
 
-effect(() => {
-  if (this.isEnded() && !shown) {
-    shown = true;
+  const key = `pollEndedShown_${pollId}`;
+
+  if (this.isEnded() && !localStorage.getItem(key)) {
+    localStorage.setItem(key, 'true');
 
     this.pollEndedMessage.set(true);
 
@@ -937,10 +945,7 @@ this.realtime.on('poll_updated', (data: any) => {
     toast.success('✅ Poll saved to your profile');
     this.pollSaved.set(true);
   }
-
 }
-
-
   // -------------------------
   // COMMENTS / SHARE / EXIT
   // -------------------------
