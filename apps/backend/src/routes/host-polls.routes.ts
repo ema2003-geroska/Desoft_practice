@@ -198,16 +198,28 @@ router.get('/sessions/:code/active-poll', async (req, res) => {
         pollId: poll._id,
         sessionCode: poll.sessionCode,
         participantId,
-        optionId
+        optionId,
+        participantName: req.body?.name ?? 'Guest'
       });
     } catch (e: any) {
       if (e?.code === 11000) return res.status(409).json({ message: 'Already voted' });
       throw e;
     }
+  const freshPoll = await PollModel.findById(pollId);
+  const fullPoll = await attachVotesToPoll(freshPoll);
+  const option = poll.options.find((o: any) => String(o._id) === optionId);
 
-    const results = await computeResults(pollId);
-    io.to(roomName(String(poll.sessionCode))).emit('poll_results', { pollId, results });
+  io.to(roomName(String(poll.sessionCode))).emit('poll_updated', {
+  poll: fullPoll 
+});
 
+  io.to(roomName(String(poll.sessionCode))).emit('vote_cast', {
+  pollId,
+  optionId,
+  optionText: option?.text ?? '',
+  participantId,
+  name: req.body?.name ?? 'Guest'
+});
     return res.status(201).json({ ok: true });
   });
 

@@ -84,6 +84,7 @@ export class ResultsChartComponent implements OnChanges, OnDestroy{
 
  @Input({required:true}) rows:Row[]=[];
  @Input() highlightedOption: string | null = null;   // ✅ for highlight
+ @Input() version: number = 0;
  @Output() hoverOption = new EventEmitter<any>();    // ✅ for side panel
  @ViewChild('canvas',{static:true})
  canvas!:ElementRef<HTMLCanvasElement>;
@@ -95,167 +96,188 @@ export class ResultsChartComponent implements OnChanges, OnDestroy{
    .reduce((s,r)=> s + Number(r?.count ?? 0),0);
  }
 
- ngOnChanges(_changes:SimpleChanges){
-  this.render();
- }
+ ngOnChanges(changes: SimpleChanges) {
+  if (changes['rows'] || changes['highlightedOption'] || changes['version']) {
+    this.render();
+  }
+}
 
- private render(){
+private render() {
+  const el = this.canvas.nativeElement;
 
-  const el=this.canvas.nativeElement;
+  const rows = this.rows ?? [];
+  const labels = rows.map(r => r.text);
+  const data = rows.map(r => Number(r.count ?? 0));
 
-  const rows=this.rows ?? [];
-  const labels=rows.map(r=>r.text);
-  const data=rows.map(r=>Number(r.count ?? 0));
-
-  const fallback=[
-   '#ef4444','#3b82f6','#068e38','#f8bd57','#a855f7',
-   '#06b6d4','#f97316','#14b8a6','#e11d48','#84cc16'
+  const fallback = [
+    '#ef4444','#3b82f6','#068e38','#f8bd57','#a855f7',
+    '#06b6d4','#f97316','#14b8a6','#e11d48','#84cc16'
   ];
 
-  const colors = rows.map((r, i) => {
-  const base = r.color ?? fallback[i % fallback.length];
+  // 🎨 base colors
+  const baseColors = rows.map((r, i) =>
+    r.color ?? fallback[i % fallback.length]
+  );
 
-  if (this.highlightedOption === r.optionId) {
-    return '#22c55e'; // highlighted color (green)
+  // 🎯 highlighted index
+  const highlightedIndex = rows.findIndex(
+    r => r.optionId === this.highlightedOption
+  );
+
+  // 🌗 background colors (dim others)
+const backgroundColors = rows.map((_, i) => {
+  if (i === highlightedIndex) {
+    return baseColors[i]; // normal color
   }
 
-  return base;
+  // dim ALL others strongly
+  return this.highlightedOption ? baseColors[i] + '33' : baseColors[i];
 });
 
-const highlightedIndex = rows.findIndex(
-  r => r.optionId === this.highlightedOption
-);
+  // 🟩 borders
+  const borderWidth = rows.map((_, i) =>
+    i === highlightedIndex ? 4 : 0
+  );
 
-const borderWidth = rows.map((_, i) =>
-  i === highlightedIndex ? 4 : 0
-);
+  const borderColor = rows.map((_, i) =>
+    i === highlightedIndex ? baseColors[i] : 'transparent'
+  );
 
-const borderColor = rows.map((_, i) =>
-  i === highlightedIndex ? '#ffffff' : 'transparent'
-);
-  if(this.chart){
+  // 🔥 UPDATE existing chart
+  if (this.chart) {
+    this.chart.data = {
+      labels,
+      datasets: [
+        {
+          label: 'Votes',
+          data,
+          backgroundColor: backgroundColors,
+          borderWidth,
+          borderColor,
+          borderRadius: 14,
+           barThickness: 44,
+          hoverBackgroundColor: backgroundColors,
+        }
+      ]
+    };
 
-   this.chart.data.labels = labels;
-
-   this.chart.data.datasets[0].data = data;
-
-   (this.chart.data.datasets[0] as any).backgroundColor = colors;
-
-   this.chart.update();
-
-   return;
+    this.chart.update();
+    return;
   }
 
-  this.chart = new Chart(el,{
-   type:'bar',
+  // 🆕 CREATE chart
+  this.chart = new Chart(el, {
+    type: 'bar',
 
-   data:{
-    labels,
-   datasets: [{
-  label: 'Votes',
-  data,
-  backgroundColor: colors,
-  borderWidth: borderWidth,
-  borderColor: borderColor,
-  borderRadius: 14,
-  barThickness: 44,
-  hoverBackgroundColor: colors,
-}]
-   },
-    plugins: [{
-    id: 'glowEffect',
-    beforeDraw: (chart: any) => {
-      const ctx = chart.ctx;
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Votes',
+          data,
+          backgroundColor: backgroundColors,
+          borderWidth,
+          borderColor,
+          borderRadius: 14,
+          barThickness: 44,
+          hoverBackgroundColor: backgroundColors,
+        }
+      ]
+    },
 
-      chart.data.datasets.forEach((dataset: any, i: number) => {
-        const meta = chart.getDatasetMeta(i);
+    plugins: [
+      {
+        id: 'glowEffect',
+        beforeDraw: (chart: any) => {
+          const ctx = chart.ctx;
 
-        meta.data.forEach((bar: any, index: number) => {
-          const isHighlighted =
-            rows[index]?.optionId === this.highlightedOption;
+          chart.data.datasets.forEach((_: any, i: number) => {
+            const meta = chart.getDatasetMeta(i);
 
-          if (isHighlighted) {
-            ctx.save();
+            meta.data.forEach((bar: any, index: number) => {
+              const isHighlighted =
+                rows[index]?.optionId === this.highlightedOption;
 
-            ctx.shadowColor = '#22c55e';
-            ctx.shadowBlur = 20;
-            ctx.shadowOffsetX = 0;
-            ctx.shadowOffsetY = 0;
+              if (isHighlighted) {
+                ctx.save();
 
-            bar.draw(ctx);
+                ctx.shadowColor = baseColors[index]; // ✅ SAME color
+                ctx.shadowBlur = 40;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 0;
 
-            ctx.restore();
+                bar.draw(ctx);
+
+                ctx.restore();
+              }
+            });
+          });
+        }
+      }
+    ],
+
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+
+      animation: {
+        duration: 600,
+        easing: 'easeOutQuart'
+      },
+
+      onHover: (event, elements) => {
+        if (!elements.length) {
+          this.hoverOption.emit(null);
+          return;
+        }
+
+        const index = elements[0].index;
+        this.hoverOption.emit(rows[index]);
+      },
+
+      plugins: {
+        legend: { display: false },
+
+        tooltip: {
+          callbacks: {
+            label: (ctx) => {
+              const v = Number(ctx.raw ?? 0);
+
+              const total = Math.max(
+                1,
+                data.reduce((s, x) => s + Number(x ?? 0), 0)
+              );
+
+              const pct = Math.round((v / total) * 100);
+
+              return ` ${v} vote(s) • ${pct}%`;
+            }
           }
-        });
-      });
-    }
-  }], 
+        }
+      },
 
-   options: {
-  responsive: true,
-  maintainAspectRatio: false,
-  animation: {
-    duration: 800,
-    easing: 'easeOutQuart'
-  },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: {
+            color: 'rgba(232,236,255,0.78)',
+            font: { weight: 'bold' }
+          }
+        },
 
-  onHover: (event, elements) => {
-    if (!elements.length) {
-      this.hoverOption.emit(null);
-      return;
-    }
-
-    const index = elements[0].index;
-    const row = rows[index];
-
-    this.hoverOption.emit(row);
-  },
-
-  plugins: {
-    legend: { display: false },
-
-    tooltip: {
-      callbacks: {
-        label: (ctx) => {
-          const v = Number(ctx.raw ?? 0);
-
-          const total = Math.max(
-            1,
-            data.reduce((s, x) => s + Number(x ?? 0), 0)
-          );
-
-          const pct = Math.round((v / total) * 100);
-
-          return ` ${v} vote(s) • ${pct}%`;
+        y: {
+          beginAtZero: true,
+          grid: { color: 'rgba(232,236,255,0.10)' },
+          ticks: {
+            color: 'rgba(232,236,255,0.65)',
+            precision: 0,
+            stepSize: 1
+          }
         }
       }
     }
-  },
-
-  scales: {
-    x: {
-      grid: { display: false },
-      ticks: {
-        color: 'rgba(232,236,255,0.78)',
-        font: { weight: 'bold' }
-      }
-    },
-
-    y: {
-      beginAtZero: true,
-      grid: { color: 'rgba(232,236,255,0.10)' },
-
-      ticks: {
-        color: 'rgba(232,236,255,0.65)',
-        precision: 0,
-        stepSize: 1
-      }
-    }
-  },
-}
   });
-
- }
+}
 
  ngOnDestroy(){
   if(this.chart){

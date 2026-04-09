@@ -55,7 +55,8 @@ export function setupRealtime(io: Server) {
     joinedAt: existing?.joinedAt ?? new Date().toISOString()
   });
 
-  const count = map.size;
+const count = Array.from(map.keys()).filter(
+  id => !id.startsWith('presenter-')).length;
   io.to(roomName(code)).emit('participant_count_updated', { count });
 
   emitParticipants(io, code);
@@ -87,7 +88,9 @@ function cleanupParticipant(io: Server, socket: Socket) {
   if (map) {
     map.delete(participantId);
 
-    const count = map.size;
+const count = Array.from(map.keys()).filter(
+  id => !id.startsWith('presenter-')
+).length;
     io.to(roomName(code)).emit('participant_count_updated', { count });
 
     emitParticipants(io, code);

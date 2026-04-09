@@ -196,23 +196,7 @@ type ResultRow = { optionId: string; text: string; count: number; percent: numbe
 .chart-container {
   min-height: 300px;
 }
-.voteFeed {
-  position: fixed;
-  top: 80px;
-  right: 20px;
-  display: grid;
-  gap: 8px;
-  z-index: 9999;
-}
 
-.voteToast {
-  background: rgba(30, 41, 59, 0.95);
-  border: 1px solid rgba(124,92,255,0.6);
-  padding: 10px 14px;
-  border-radius: 12px;
-  font-weight: 800;
-  animation: slideIn 0.2s ease;
-}
 .sidePanel {
   position: fixed;
   right: 20px;
@@ -287,6 +271,12 @@ type ResultRow = { optionId: string; text: string; count: number; percent: numbe
 
   animation: fadeSlide 0.4s ease;
 }
+.hint {
+  font-size: 13px;
+  opacity: 0.7;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
 .glow {
   animation: pulseGlow 0.8s ease;
 }
@@ -306,8 +296,8 @@ type ResultRow = { optionId: string; text: string; count: number; percent: numbe
   }
 }
 
-@keyframes fadeSlide {
-  from { opacity: 0; transform: translateY(-10px); }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -368,13 +358,18 @@ type ResultRow = { optionId: string; text: string; count: number; percent: numbe
               Pie
             </button>
           </div>
+      @if (totalVotes() > 0) {
+  <div class="hint">
+    👆 Hover on an option to see who voted.
+  </div>
+}
 
           @if (chartType() === 'bar') {
 <app-results-chart
   [rows]="resultsForDisplay()"
   [highlightedOption]="highlightedOption()"
-  (hoverOption)="hoveredOption.set($event)"
-  [attr.data-version]="totalVotes()"
+(hoverOption)="hoveredOptionId.set($event?.optionId ?? null)"
+  [version]="totalVotes()"
 ></app-results-chart>        } @else {
             <app-results-pie [rows]="resultsForDisplay()"></app-results-pie>
           }
@@ -415,12 +410,6 @@ type ResultRow = { optionId: string; text: string; count: number; percent: numbe
             </div>
           }
         </div>
-
-        <div class="voteFeed">
-  @for (m of voteMessages(); track m.id) {
-    <div class="voteToast">{{ m.text }}</div>
-  }
-</div>
 
         @if (showComments()) {
           <div class="sectionCard">
@@ -597,11 +586,9 @@ export class PresenterPage implements OnInit, OnDestroy {
   showConfirm = signal(false);
   confirmType = signal<'logout' | 'exit' | null>(null);
   confirmMessage = signal('');
-  voteMessages = signal<{ id: number; text: string }[]>([]);
-  private voteMsgId = 0;
-highlightedOption = signal<string | null>(null);
-hoveredOption = signal<any | null>(null);
-pollEndedMessage = signal(false);
+  highlightedOption = signal<string | null>(null);
+  hoveredOptionId = signal<string | null>(null);
+  pollEndedMessage = signal(false);
 
   participantsForDisplay = computed(() => {
     return (this.realtime.participants() ?? [])
@@ -663,6 +650,21 @@ resultsForDisplay = computed(() => {
 
   displayName = (participantId: string) =>
     this.nameById().get(participantId) ?? participantId;
+
+  hoveredOption = computed(() => {
+  const id = this.hoveredOptionId();
+  if (!id) return null;
+
+  return this.resultsForDisplay().find(
+    (r: {
+      optionId: string;
+      text: string;
+      count: number;
+      percent: number;
+      voters: any[];
+    }) => r.optionId === id
+  ) ?? null;
+});
 
   // -------------------------
   // FORMATTING
@@ -762,6 +764,7 @@ resultsForDisplay = computed(() => {
     }
   }
 
+
   // -------------------------
   // SAVE POLL
   // -------------------------
@@ -817,13 +820,37 @@ resultsForDisplay = computed(() => {
     private sessionApi: SessionApiService,
     private pollApi: PollApiService,
     public authApi: AuthApiService
-  ) {}
+  ) {
+     let shown = false;
 
-  // -------------------------
-  // INIT (kept improved version)
-  // -------------------------
+effect(() => {
+  if (this.isEnded() && !shown) {
+    shown = true;
+
+    this.pollEndedMessage.set(true);
+
+    setTimeout(() => {
+      this.pollEndedMessage.set(false);
+    }, 3000);
+  }
+});
+  }
 
 async ngOnInit() {
+
+  // ✅ listen for votes
+ this.realtime.on('vote_cast', (data: any) => {
+  this.highlightedOption.set(data.optionId);
+
+  setTimeout(() => {
+    this.highlightedOption.set(null);
+  }, 2000);
+});
+
+this.realtime.on('poll_updated', (data: any) => {
+  this.realtime.activePoll.set(data.poll);
+});
+
   const code = String(this.route.snapshot.paramMap.get('code') ?? '').toUpperCase();
   this.code.set(code);
 
@@ -890,58 +917,6 @@ async ngOnInit() {
     this.error.set(e?.message ?? 'Session not found');
   }
 }
-this.realtime.on('vote_cast', (data: any) => {
-
-  // 🔔 toast
-  const msg = {
-    id: ++this.voteMsgId,
-    text: `${data.name} voted ${data.optionText}`
-  };
-
-  this.voteMessages.update(v => [...v, msg]);
-
-  setTimeout(() => {
-    this.voteMessages.update(v => v.filter(x => x.id !== msg.id));
-  }, 2500);
-
-  // ✨ highlight
-  this.highlightedOption.set(data.optionId);
-  setTimeout(() => this.highlightedOption.set(null), 800);
-
-  const p: any = this.realtime.activePoll();
-  if (!p) return;
-
-  const option = p.options?.find(
-    (o: any) => String(o._id) === String(data.optionId)
-  );
-  if (!option) return;
-
-  if (!option.voters) option.voters = [];
-
-  // ✅ prevent duplicates
-  const exists = option.voters.some(
-    (v: any) => v.participantId === data.participantId
-  );
-
-  if (!exists) {
-    option.voters = [
-      ...option.voters,
-      {
-        participantId: data.participantId,
-        name: data.name
-      }
-    ];
-  }
-
-  // ✅ ALWAYS sync votes count
-  option.votes = option.voters.length;
-
-  // ✅ trigger change detection properly
-  this.realtime.activePoll.set({
-    ...p,
-    options: [...p.options]
-  });
-});
 
   // 4️⃣ Join session
   try {
@@ -963,20 +938,8 @@ this.realtime.on('vote_cast', (data: any) => {
     this.pollSaved.set(true);
   }
 
- let shown = false;
-
-effect(() => {
-  if (this.isEnded() && !shown) {
-    shown = true;
-
-    this.pollEndedMessage.set(true);
-
-    setTimeout(() => {
-      this.pollEndedMessage.set(false);
-    }, 3000);
-  }
-});
 }
+
 
   // -------------------------
   // COMMENTS / SHARE / EXIT
