@@ -1,0 +1,237 @@
+    <div class="page">
+      <div class="top">
+        <div class="brand">PulseLive • Presenter</div>
+
+        <div class="meta">
+          <span class="chip">Code: <b>{{ code() }}</b></span>
+          <span class="chip">Participants: <b>{{ realtime.participantCount() }}</b></span>
+          <span class="chip">@if (realtime.connected()) { Live } @else { Offline }</span>
+          @if (secondsLeft() !== null) {
+            <span class="chip">⏳ {{ secondsLeft() }}s</span>
+          }
+        </div>
+      </div>
+      @if (pollEndedMessage()) {
+  <div class="endedBanner">
+    ✅ Poll ended
+  </div>
+}
+
+      @if (error()) {
+        <p style="color:#ff5c7a; font-weight:900;">{{ error() }}</p>
+      }
+
+      @if (poll()) {
+        <div #exportArea class="exportCard">
+         <div class="exportHeader">
+        <div class="exportTitle">{{ poll()!.question }}</div>
+        <div class="exportMeta">
+        <div><b>{{ formatExportDate(now()) }}</b></div>
+        </div>
+       </div>
+
+          <div class="toolbar">
+            <button
+              type="button"
+              class="btn"
+              [class.active]="chartType() === 'bar'"
+              (click)="chartType.set('bar')"
+            >
+              Bar
+            </button>
+
+            <button
+              type="button"
+              class="btn"
+              [class.active]="chartType() === 'pie'"
+              (click)="chartType.set('pie')"
+            >
+              Pie
+            </button>
+          </div>
+      @if (totalVotes() > 0) {
+  <div class="hint">
+    👆 Hover on an option to see who voted.
+  </div>
+}
+
+          @if (chartType() === 'bar') {
+<app-results-chart
+  [rows]="resultsForDisplay()"
+  [highlightedOption]="highlightedOption()"
+(hoverOption)="hoveredOptionId.set($event?.optionId ?? null)"
+  [version]="totalVotes()"
+></app-results-chart>        } @else {
+            <app-results-pie [rows]="resultsForDisplay()"></app-results-pie>
+          }
+        </div>
+
+        @if (hoveredOption()) {
+  <div class="sidePanel">
+    <h3>
+      {{ hoveredOption().text }} ({{ hoveredOption().count }})
+    </h3>
+
+    @if (hoveredOption().voters?.length === 0) {
+      <p>No votes yet</p>
+    } @else {
+      @for (v of hoveredOption().voters; track v.participantId) {
+        <div class="voterItem">{{ v.name }}</div>
+      }
+    }
+  </div>
+}
+
+        <div class="sectionCard">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <b>Live participants</b>
+            <span class="muted">{{ participantsForDisplay().length }} connected</span>
+          </div>
+
+          @if (participantsForDisplay().length === 0) {
+            <p class="muted" style="margin-top:10px;">No participants connected yet…</p>
+          } @else {
+            <div class="participantsGrid">
+              @for (p of participantsForDisplay(); track p.participantId) {
+                <div class="participantItem">
+                  <div>{{ p.name }}</div>
+                  <div class="participantMeta">Joined {{ formatTimeOnly(p.joinedAt) }}</div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        @if (showComments()) {
+          <div class="sectionCard">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+              <b>Live comments</b>
+              <span class="muted">{{ comments().length }} total</span>
+            </div>
+
+            @if (comments().length === 0) {
+              <p class="muted" style="margin-top:10px;">No comments yet…</p>
+            } @else {
+              <div style="margin-top:10px; display:grid; gap:10px;">
+                @for (c of comments(); track c.createdAt + c.participantId) {
+                  <div style="padding:10px; border-radius:12px; background: rgba(0,0,0,0.22); border:1px solid rgba(255,255,255,0.10);">
+                    <div class="muted" style="font-size:12px;">
+                      {{ c.participantName || displayName(c.participantId) }} • {{ formatDateTime(c.createdAt) }}
+                    </div>
+                    <div style="font-weight:800; margin-top:4px;">{{ c.text }}</div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+          <button
+            type="button"
+            class="btn"
+            (click)="toggleComments()"
+            [disabled]="!pollId() || !isEnded()"
+          >
+            @if (showComments()) { Hide comments } @else { See comments }
+          </button>
+
+          <button
+            type="button"
+            class="btn"
+            (click)="shareResults()"
+            [disabled]="!pollId() || !pollEnded() || resultsShared()"
+          >
+            @if (!pollEnded()) { Share results }
+            @else if (resultsShared()) { ✅ Results shared }
+            @else { Share results }
+          </button>
+
+          <button
+            type="button"
+            class="btn"
+            (click)="exportAsPng()"
+            [disabled]="!isEnded() || exporting()"
+          >
+            @if (exporting()) { Exporting... } @else { Export PNG }
+          </button>
+
+          <button
+            type="button"
+            class="btn"
+            (click)="exportAsPdf()"
+            [disabled]="!isEnded() || exporting()"
+          >
+            @if (exporting()) { Exporting... } @else { Export PDF }
+          </button>
+            @if(pollEnded()){
+             <button class="btn" (click)="savePoll()"> Save Poll
+               </button>
+              }
+              @if(message()){
+               <p class="successMsg">{{message()}}</p>
+               }
+               @if(pollSaved()){
+                <button (click)="goToHistory()">See Poll History
+               </button>
+              }
+          <button type="button" class="btn" (click)="exit()">Exit</button>
+        </div>
+
+      } @else {
+        <p class="muted">Waiting for host to start a poll…</p>
+
+        <div class="sectionCard">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <b>Live participants</b>
+            <span class="muted">{{ participantsForDisplay().length }} connected</span>
+          </div>
+
+          @if (participantsForDisplay().length === 0) {
+            <p class="muted" style="margin-top:10px;">No participants connected yet…</p>
+          } @else {
+            <div class="participantsGrid">
+              @for (p of participantsForDisplay(); track p.participantId) {
+                <div class="participantItem">
+                  <div>{{ p.name }}</div>
+                  <div class="participantMeta">Joined {{ formatTimeOnly(p.joinedAt) }}</div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+<div class="sectionCard">
+  <b>Votes per option</b>
+
+  @for(opt of poll()?.options ?? []; track opt._id){
+
+    <div class="optionRow">
+
+      <div class="optionTop">
+        <span>{{opt.text}}</span>
+        <span>{{opt.votes}}</span>
+      </div>
+
+      <div class="voters">
+        @for(v of opt.voters ?? []; track v.participantId){
+          <span class="voter">{{v.name}}</span>
+        }
+      </div>
+
+    </div>
+  }
+
+</div>
+      }
+      @if(showConfirm()){
+  <div class="modalBackdrop">
+    <div class="modal">
+      <h3>{{confirmMessage()}}</h3>
+
+      <button (click)="handleConfirm()">Yes</button>
+      <button (click)="closeConfirm()">No</button>
+    </div>
+  </div>
+}
+    </div>

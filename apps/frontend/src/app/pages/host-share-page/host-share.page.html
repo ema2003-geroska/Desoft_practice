@@ -1,0 +1,66 @@
+    <app-shell title="Share & Start" subtitle="Share the room QR, set a timer, then start the poll.">
+
+      <div class="card">
+        <p class="muted" style="margin-top:0;">Session code: <b>{{ code() }}</b></p>
+
+        <!-- Base URL (important for phones) -->
+        <div style="margin-top:10px; max-width:520px;">
+          <label>QR Base URL (must be reachable from phones)</label>
+          <input
+            [value]="baseUrl()"
+            (input)="baseUrl.set(($any($event.target).value || '').toString().trim())"
+            placeholder="http://192.168.100.214:4200"
+          />
+          @if (baseUrl().includes('localhost') || baseUrl().includes('127.0.0.1')) {
+            <div class="warn">
+              You are on <b>localhost</b>. Phones cannot open localhost.
+              Use your <b>Network URL</b> (example: http://192.168.100.214:4200).
+            </div>
+          }
+        </div>
+
+        <div class="grid" style="margin-top:14px;">
+          <div>
+            <p class="muted" style="margin:0 0 6px;">Scan to join</p>
+            <app-qr [value]="joinUrl()"></app-qr>
+          </div>
+
+          <div style="min-width:280px; flex: 1;">
+            <p class="muted" style="margin:0 0 6px;">Join link</p>
+            <input [value]="joinUrl()" readonly />
+            <p class="muted" style="margin-top:10px;">Participants join at <b>{{ code() }}</b></p>
+
+            <div style="margin-top:14px; max-width:320px;">
+              <label>Timer (seconds)</label>
+              <input
+                type="number"
+                min="10"
+                max="600"
+                [value]="durationSec()"
+                (input)="durationSec.set(+$any($event.target).value || 60)"
+              />
+              <p class="muted" style="margin-top:8px;">Recommended: 60–120s</p>
+            </div>
+          </div>
+        </div>
+
+        @if (error()) {
+          <div class="errorBox">{{ error() }}</div>
+        }
+
+        <div class="btnRow">
+          <button type="button" (click)="startPoll()" [disabled]="starting() || !pollId()">
+            Start Poll
+          </button>
+
+          <button type="button" class="btnGhost" (click)="router.navigate(['/host', code(), 'poll'])">
+            Create another poll
+          </button>
+
+          <button type="button" class="btnGhost" (click)="exit()">
+            Exit
+          </button>
+        </div>
+      </div>
+
+    </app-shell>

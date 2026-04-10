@@ -1,0 +1,99 @@
+ <app-shell title="Create Session" subtitle="Start a room, invite your audience, and launch live polls in seconds.">
+
+      <div class="wrap">
+
+        <div class="heroCard">
+          <div class="heroInner">
+            <div class="heroTop">
+              <div class="logo" aria-hidden="true">
+                <div class="bars">
+                  <span class="bar"></span>
+                  <span class="bar"></span>
+                  <span class="bar"></span>
+                  <span class="bar"></span>
+                </div>
+              </div>
+
+              <div class="heroText">
+                <h2 class="heroTitle">Create your live polling room</h2>
+                <p class="heroLead">
+                  Give your session a title, generate a room code, and prepare everything for real-time audience engagement.
+                  Your participants will join from their phones and vote live while you present.
+                </p>
+              </div>
+            </div>
+
+            <div class="heroPoints">
+              <div class="point">
+                <p class="pointTitle">Create a room</p>
+                <p class="pointDesc">Set up one session for your meeting, class, workshop, or event.</p>
+              </div>
+
+              <div class="point">
+                <p class="pointTitle">Build your polls</p>
+                <p class="pointDesc">Add questions and options in a simple and fast flow.</p>
+              </div>
+
+              <div class="point">
+                <p class="pointTitle">Share and engage</p>
+                <p class="pointDesc">Invite participants with a room code or QR code and watch responses arrive live.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="sectionTitle">Session details</h3>
+
+          <label>Session title</label>
+          <input
+            [value]="title()"
+            (input)="title.set(($any($event.target).value || '').toString())"
+            placeholder="e.g. Weekly Meeting"
+          />
+
+          <p class="helper">
+            Choose a clear title so your audience immediately knows which room they are joining.
+          </p>
+
+          <div class="btnRow">
+            <button type="button" class="btnGhost" (click)="router.navigate(['/'])">
+              ← Back
+            </button>
+
+            <button type="button" (click)="create()" [disabled]="loading() || !title().trim()">
+              @if (loading()) { Creating... } @else { Create session }
+            </button>
+          </div>
+
+          @if (error()) {
+            <div class="errorBox">{{ error() }}</div>
+          }
+
+          @if (createdCode()) {
+            <div class="successBox">
+              <p class="successTitle">✅ Session created successfully</p>
+
+              <div class="codePill">
+                Session code: <b>{{ createdCode() }}</b>
+              </div>
+
+              <p class="muted" style="margin:0;">
+                Your room is ready. Next, create a poll and prepare it for sharing with your audience.
+              </p>
+
+              <div class="btnRow" style="margin-top:4px;">
+                <button
+                  type="button"
+                  (click)="router.navigate(['/host', createdCode()!, 'poll'])"
+                >
+                  Create poll
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+
+      </div>
+
+    </app-shell>

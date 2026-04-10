@@ -1,0 +1,35 @@
+    <app-shell title="Join Poll" subtitle="Paste the room link or session code.">
+
+      <div class="card">
+
+        <label>Session code or link</label>
+        <input
+          [value]="raw()"
+          (input)="raw.set(($any($event.target).value || '').toString())"
+          placeholder="e.g. FTZ9U7  or  http://192.168.x.x:4200/s/FTZ9U7"
+        />
+
+        <div class="hint">
+          Tip: It's faster to just scan the QR code.
+        </div>
+
+        <div class="row" style="margin-top:14px;">
+          <button type="button" class="btnGhost" (click)="router.navigate(['/'])">
+            ← Back
+          </button>
+
+          <button
+            type="button"
+            (click)="join()"
+            [disabled]="!raw().trim()"
+          >
+            Join
+          </button>
+        </div>
+
+        @if (error()) {
+          <div class="errorBox">{{ error() }}</div>
+        }
+      </div>
+
+    </app-shell>

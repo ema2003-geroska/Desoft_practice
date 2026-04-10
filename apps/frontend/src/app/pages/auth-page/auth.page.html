@@ -1,0 +1,30 @@
+<div class="authPage">
+
+<h1>My Polls</h1>
+
+<div class="card">
+
+<input placeholder="Email"
+ [value]="email()"
+ (input)="email.set($any($event.target).value)"/>
+
+<input type="password"
+ placeholder="Password"
+ [value]="password()"
+ (input)="password.set($any($event.target).value)"/>
+
+<div class="buttons">
+
+<button (click)="login()">Login</button>
+
+<button class="ghost" (click)="register()">Register</button>
+
+</div>
+
+@if(error()){
+<p class="error">{{error()}}</p>
+}
+
+</div>
+
+</div>

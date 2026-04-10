@@ -64,18 +64,4 @@ router.get('/last/:code', async (req, res) => {
     return res.status(500).json({ poll: null });
   }
 });
-router.delete('/:id', authMiddleware, async (req:any,res)=>{
-
- const poll = await PollModel.findOneAndDelete({
-   _id: req.params.id,
-   createdBy: req.userId
- });
-
- if(!poll){
-   return res.status(404).json({message:'Not found'});
- }
-
- res.json({success:true});
-});
-
 export default router;

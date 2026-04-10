@@ -445,13 +445,16 @@ router.get('/polls/my', authMiddleware, async (req: any, res) => {
 });
 router.delete('/polls/:id', authMiddleware, async (req:any,res)=>{
 
- const poll = await PollModel.findOneAndDelete({
-   _id: req.params.id,
-   ownerId: req.userId
+ const userId = req.userId;
+ const pollId = req.params.id;
+
+ const result = await SavedPollModel.findOneAndDelete({
+   userId,
+   pollId
  });
 
- if(!poll){
-   return res.status(404).json({message:'Not found'});
+ if(!result){
+   return res.status(404).json({message:'Not found in saved polls'});
  }
 
  res.json({success:true});

@@ -1,0 +1,276 @@
+.topBar{
+display:flex;
+justify-content:center;
+align-items:center;
+position:relative;
+margin-bottom:20px;
+}
+
+.topBar h1{
+text-align:center;
+}
+
+.topActions{
+position:absolute;
+right:0;
+display:flex;
+gap:10px;
+}
+
+
+.pollGrid{
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(320px,1fr));
+gap:20px;
+}
+
+.pollCard{
+  background:#0f172a;
+  padding:18px;
+  border-radius:18px;
+  box-shadow:0 10px 30px rgba(0,0,0,.4);
+  transition:.25s;
+  display:flex;
+  flex-direction:column;
+  min-height: 420px; 
+}
+.chartPopup{
+  position:fixed;
+  background:#020617;
+  border:1px solid rgba(23, 12, 72, 0.1);
+  padding:10px;
+  border-radius:10px;
+  font-size:12px;
+  z-index:999;
+  pointer-events:none;
+  min-width:160px;
+}
+
+.pollCard:hover{
+transform:translateY(-4px);
+}
+.welcomeText{
+  position:absolute;
+  left:20px;             
+  font-size:20px;
+  opacity:.8;
+  max-width:none;
+  overflow:hidden;
+  overflow:visible;
+  white-space:nowrap;
+}
+.pollHeader h3{
+margin:0;
+font-size:18px;
+}
+.chartHint{
+  font-size:11px;
+  opacity:.5;
+  text-align:center;
+  margin-bottom:4px;
+}
+
+.sessionCode{
+font-size:12px;
+opacity:.6;
+}
+
+.options{
+ margin:12px 0;
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+
+ max-height:180px;   
+ overflow-y:auto;
+ padding-right:4px;
+}
+.options::-webkit-scrollbar{
+  width:6px;
+}
+
+.options::-webkit-scrollbar-thumb{
+  background:#334155;
+  border-radius:6px;
+}
+
+.optionRow{
+background:#1e293b;
+padding:8px 10px;
+border-radius:10px;
+display:flex;
+justify-content:space-between;
+}
+
+.votes{
+opacity:.7;
+}
+
+.comments{
+margin-top:12px;
+}
+
+.comment{
+background:#1e293b;
+padding:6px 10px;
+border-radius:8px;
+margin-top:5px;
+font-size:13px;
+}
+
+.pollStats{
+display:flex;
+justify-content:space-between;
+margin-top:10px;
+}
+
+.pollActions{
+display:flex;
+gap:10px;
+margin-top:12px;
+}
+
+.pollActions button{
+flex:1;
+padding:8px;
+border-radius:10px;
+border:none;
+background:#7c5cff;
+color:white;
+cursor:pointer;
+}
+
+.deleteBtn{
+background:#ef4444;
+}
+.deletedMessage{
+  background: #ef4444;
+  color: white;
+  padding: 10px 15px;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  text-align: center;
+  font-weight: bold;
+  animation: fadeOut 3s ease-in-out forwards;
+}
+
+/* Optional fade-out effect */
+@keyframes fadeOut {
+  0% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.logoutBtn{
+background:#ff5c7a;
+padding:10px 14px;
+border-radius:10px;
+border:none;
+color:white;
+}
+
+.exitBtn{
+background:transparent;
+border:1px solid rgba(255,255,255,.2);
+padding:10px 14px;
+border-radius:10px;
+color:white;
+}
+.optionRow{
+  background:#1e293b;
+  padding:8px 10px;
+  border-radius:10px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.optionText{
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.optionVotes{
+  font-weight:600;
+  opacity:.8;
+}
+
+/* MODAL */
+.modalBackdrop{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,.6);
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+.modal{
+background:#0f172a;
+padding:20px;
+border-radius:16px;
+text-align:center;
+width:300px;
+}
+
+.modalActions{
+display:flex;
+justify-content:center;
+gap:10px;
+margin-top:15px;
+}
+
+.yesBtn{
+background:#7c5cff;
+border:none;
+padding:8px 14px;
+border-radius:8px;
+color:white;
+}
+
+.noBtn{
+background:#334155;
+border:none;
+padding:8px 14px;
+border-radius:8px;
+color:white;
+}
+.progress{
+height:6px;
+background:#1e293b;
+border-radius:6px;
+margin-top:4px;
+overflow:hidden;
+}
+
+.progressFill{
+height:100%;
+background:linear-gradient(90deg,#7c5cff,#6fd3ff);
+}
+
+.emptyState{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 300px; /* adjust if needed */
+  text-align: center;
+  gap: 12px;
+}
+
+.emptyState h2{
+  margin:0;
+  font-size:24px;
+}
+
+.emptyState p{
+  margin:0;
+  opacity:.7;
+}
+
+.emptyState .createBtn{
+  margin-top:10px;
+}

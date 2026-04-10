@@ -1,0 +1,111 @@
+<div class="page">
+  <div class="dashboard">
+
+   <div class="topBar">
+
+  <div class="welcomeText">
+    Welcome, {{ userEmail }} 👋
+  </div>
+
+  <h1>My Polls</h1>
+
+  <div class="topActions">
+    <button class="logoutBtn" (click)="confirmLogout()">Logout</button>
+    <button class="exitBtn" (click)="confirmExit()">Exit</button>
+  </div>
+
+</div>
+<div *ngIf="pollDeletedMessage()" class="deletedMessage">
+  {{ pollDeletedMessage() }}
+</div>
+    @if(polls().length === 0){
+
+      <div class="emptyState">
+        <h2>No polls yet</h2>
+        <p class="muted">Create your first interactive poll 🚀</p>
+        <button class="createBtn" (click)="createPoll()">Create Poll</button>
+      </div>
+
+    } @else {
+
+      <div class="pollGrid">
+
+        @for(poll of polls(); track poll._id){
+
+          <div class="pollCard">
+
+            <!-- HEADER -->
+            <div class="pollHeader">
+              <h3>{{poll.question}}</h3>
+              <span class="sessionCode">Session code: {{poll.sessionCode}}</span>
+            </div>
+
+            <!-- OPTIONS -->
+            <div class="options">
+              @for(opt of poll.options; track opt.text; let i = $index){
+         <div class="optionRow">
+  <span class="optionText">{{opt.text}}</span>
+  <span class="optionVotes">{{opt.votes || 0}}</span>
+</div>
+
+@if(poll.options.length > 2 && i !== poll.options.length - 1){
+    <div class="progress">
+    <div 
+      class="progressFill"
+      [style.width.%]="getPercentage(opt.votes, poll.totalVotes)">
+    </div>
+  </div>
+}
+
+              }
+            </div>
+<div class="chartHint">
+  Hover on chart to see who voted.
+</div>
+            <!-- CHART -->
+            <canvas id="chart-{{poll._id}}" height="80"></canvas>
+
+            <!-- ACTIONS -->
+            <div class="pollActions">
+           <button class="deleteBtn" (click)="confirmDelete(poll._id)">Delete</button>
+            </div>
+
+          </div>
+
+        }
+
+      </div>
+
+    }
+
+    <!-- CONFIRM MODAL -->
+    @if(showConfirm()){
+      <div class="modalBackdrop">
+        <div class="modal">
+          <h3>{{confirmMessage()}}</h3>
+
+          <div class="modalActions">
+            <button class="yesBtn" (click)="handleConfirm()">Yes</button>
+            <button class="noBtn" (click)="closeConfirm()">No</button>
+          </div>
+        </div>
+      </div>
+    }
+  @if(chartPopup()){
+      <div 
+        class="chartPopup"
+        [style.left.px]="chartPopup().x + 10"
+        [style.top.px]="chartPopup().y + 10"
+      >
+        <b>{{chartPopup().text}}</b>
+
+        @if(chartPopup().voters.length){
+          @for(v of chartPopup().voters; track v){
+          <div>{{ getVoterName(v) }}</div>}
+        } @else {
+          <div>No votes</div>
+        }
+      </div>
+    }
+  </div>
+</div>

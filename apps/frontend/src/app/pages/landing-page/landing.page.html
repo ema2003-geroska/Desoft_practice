@@ -1,0 +1,99 @@
+ <app-shell [title]="''" [subtitle]="''">
+      <div class="bg">
+        <div class="particles">
+          @for (p of particles; track p) {
+            <span
+              class="p"
+              [style.--x]="p.x"
+              [style.--y]="p.y"
+              [style.--s]="p.s"
+              [style.--t]="p.t"
+            ></span>
+          }
+        </div>
+
+        <div class="center">
+          <div class="heroCard">
+
+            <div class="logoWrap">
+              <div class="logo" aria-hidden="true">
+                <div class="bars">
+                  <span class="bar"></span>
+                  <span class="bar"></span>
+                  <span class="bar"></span>
+                  <span class="bar"></span>
+                </div>
+              </div>
+
+              <p class="brand">PulseLive</p>
+              <p class="tagline">Real-time audience engagement platform</p>
+            </div>
+
+            <h1 class="title">Run live polls in seconds.</h1>
+
+            <p class="lead">
+              PulseLive is a real-time polling platform that allows presenters, educators, and event hosts
+              to engage their audience instantly. Create a session, build a poll, share a QR code,
+              and watch results update live.
+            </p>
+
+           <div class="actions">
+             <a
+              class="btn"
+              [class.isSelected]="selected==='host'"
+              [routerLink]="['/host']"
+              (click)="select('host')">Create Poll</a>
+
+             <a
+             class="btn"
+             [class.isSelected]="selected==='join'"
+             [routerLink]="['/join']"
+             (click)="select('join')">Join Poll</a>
+            
+             <a
+            class="btn"
+            routerLink="/auth/login">
+            My polls
+            </a>
+           </div>
+
+            <!-- Modern steps block (added back) -->
+            <div class="steps">
+              <div class="step">
+                <div class="stepTop"><span class="badge">1</span><span class="stepTitle">Build your poll</span></div>
+                <p class="stepDesc">Create a question and options in seconds.</p>
+              </div>
+
+              <div class="step">
+                <div class="stepTop"><span class="badge">2</span><span class="stepTitle">Share QR code</span></div>
+                <p class="stepDesc">Let participants join instantly from any device.</p>
+              </div>
+
+              <div class="step">
+                <div class="stepTop"><span class="badge">3</span><span class="stepTitle">Participants join the room</span></div>
+                <p class="stepDesc">They enter the session, wait for the poll to start and then vote.</p>
+              </div>
+
+              <div class="step">
+                <div class="stepTop"><span class="badge">4</span><span class="stepTitle">Presenter is watching live results</span></div>
+                <p class="stepDesc">Presenter sees real-time charts as votes arrive.</p>
+              </div>
+
+              <div class="step">
+                <div class="stepTop"><span class="badge">5</span><span class="stepTitle">Comments, PDF, JPG, sharing results, saving polls</span></div>
+                <p class="stepDesc">Participants can leave a comments, presenter can share the results and save the poll.</p>
+              </div>
+
+              <div class="step">
+                <div class="stepTop"><span class="badge">6</span><span class="stepTitle">See saved polls</span></div>
+                <p class="stepDesc">Participant can log in/register and see all saved polls.</p>
+              </div>
+            </div>
+
+            <div class="footer">
+              Built by <b>Ema</b>
+            </div>
+          </div>
+        </div>
+      </div>
+    </app-shell>

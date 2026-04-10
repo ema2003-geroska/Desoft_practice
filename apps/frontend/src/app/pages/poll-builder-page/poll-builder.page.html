@@ -1,0 +1,75 @@
+    <app-shell title="Create Poll" subtitle="Write a question, add options, then start it.">
+
+      <div class="card2">
+        <div class="topRow">
+          <span class="chip">Session code: <b>{{ code() }}</b></span>
+
+          <a class="btn" [routerLink]="['/host']">← Back</a>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="formGrid">
+          <div>
+            <label>Question</label>
+            <input
+              class="input"
+              [value]="question()"
+              (input)="question.set(($any($event.target)).value)"
+              placeholder="e.g. Which feature should we build next?"
+            />
+            <p class="muted" style="margin:8px 0 0;">Tip: keep it short so it looks great on the big screen.</p>
+          </div>
+
+          <div class="topRow" style="margin:0;">
+            <label style="margin:0;">Options</label>
+            <button class="btn btnPrimary" type="button" (click)="addOption()">＋ Add option</button>
+          </div>
+
+          <div style="display:grid; gap:10px;">
+            @for (opt of options(); track $index) {
+              <div class="optRow">
+                <div class="optWrap">
+                  <span class="optAccent" [style.background]="colorForIndex($index)"></span>
+                  <input
+                    class="optInput"
+                    [value]="opt"
+                    (input)="setOption($index, ($any($event.target)).value)"
+                    placeholder="Option text"
+                  />
+                </div>
+
+                <button
+                  class="btn btnDanger"
+                  type="button"
+                  (click)="removeOption($index)"
+                  [disabled]="options().length <= 2"
+                  title="Remove option"
+                >
+                  Remove
+                </button>
+              </div>
+            }
+          </div>
+
+          @if (error()) {
+            <div class="errorBox">{{ error() }}</div>
+          }
+
+          <div class="btnRow">
+            <button class="btn btnPrimary" type="button" (click)="save(false)" [disabled]="saving() || !canSave()">
+              @if (saving()) { Saving… } @else { Save & Go to Share }
+            </button>
+
+            <button class="btn" type="button" (click)="save(true)" [disabled]="saving() || !canSave()">
+              Save & Add Another
+            </button>
+
+            @if (!canSave()) {
+              <span class="muted">Add a question + at least 2 options.</span>
+            }
+          </div>
+        </div>
+      </div>
+
+    </app-shell>
