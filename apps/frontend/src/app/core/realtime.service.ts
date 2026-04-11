@@ -32,7 +32,8 @@ on(event: string, handler: (data: any) => void) {
   connect() {
     if (this.socket) return;
 
-    this.socket = io(environment.wsUrl, { transports: ['websocket'] });
+ const host = window.location.hostname;
+ this.socket = io(`http://${host}:3000`, { transports: ['websocket'] });
 
     this.socket.on('connect', () => this.connected.set(true));
     this.socket.on('disconnect', () => this.connected.set(false));

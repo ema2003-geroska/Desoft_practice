@@ -1,5 +1,11 @@
-export function getBestBaseUrl(): string {
-  const protocol = window.location.protocol; // http:
-  const host = window.location.hostname;     // localhost OR 192.168...
-  return `${protocol}//${host}:4200`;
+export function getBestBaseUrl() {
+  const protocol = window.location.protocol;
+  const host = window.location.hostname;
+  const port = window.location.port;
+
+  if (port) {
+    return `${protocol}//${host}:${port}`;
+  }
+
+  return `${protocol}//${host}`;
 }

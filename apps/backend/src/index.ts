@@ -11,7 +11,6 @@ import authRouter from './routes/auth.router';
 console.log('sessionsRouter type:', typeof sessionsRouter);
 
 const PORT = Number(process.env.PORT ?? 3000);
-const FRONTEND_URL = String(process.env.FRONTEND_URL ?? 'http://localhost:4200');
 const MONGO_URL = String(process.env.MONGO_URL ?? '');
 
 // Prevent unexpected crashes
@@ -50,9 +49,9 @@ async function bootstrap() {
   setupRealtime(io);
 
   // Start server for LAN access
-  server.listen(PORT, () => {
-    console.log(`✅ API running on http://localhost:${PORT}`);
-  });
+  server.listen(PORT, '0.0.0.0', () => {
+  console.log(`✅ API running on port ${PORT}`);
+});
 }
 
 bootstrap().catch((e) => {
