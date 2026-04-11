@@ -7,17 +7,11 @@ export function createApp() {
   const app = express();
 
  app.use(cors({
-  origin: true,        // reflect request origin
+  origin: (origin, cb) => cb(null, true),
   credentials: true,   // allow cookies/auth headers
   methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
   allowedHeaders: ['Content-Type','Authorization']
 }));
-
-  // ✅ always answer preflight
-  app.use((req, res, next) => {
-    if (req.method === 'OPTIONS') return res.sendStatus(204);
-    next();
-  });
 
   app.use(express.json());
 
