@@ -61,10 +61,6 @@
               @if (saving()) { Saving… } @else { Save & Go to Share }
             </button>
 
-            <button class="btn" type="button" (click)="save(true)" [disabled]="saving() || !canSave()">
-              Save & Add Another
-            </button>
-
             @if (!canSave()) {
               <span class="muted">Add a question + at least 2 options.</span>
             }

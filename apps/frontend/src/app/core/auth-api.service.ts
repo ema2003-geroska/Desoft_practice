@@ -2,9 +2,7 @@ import { Injectable } from '@angular/core';
 
 @Injectable({ providedIn: 'root' })
 export class AuthApiService {
-
-private API = 'http://localhost:3000/api';
-
+private API = `http://${window.location.hostname}:3000/api`;
 async login(email:string,password:string){
 
 const res = await fetch(`${this.API}/auth/login`,{
