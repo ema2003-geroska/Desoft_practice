@@ -274,3 +274,43 @@ background:linear-gradient(90deg,#7c5cff,#6fd3ff);
 .emptyState .createBtn{
   margin-top:10px;
 }
+/* 📱 MOBILE ONLY */
+@media (max-width: 768px) {
+
+  .topBar {
+    flex-direction: column;
+    align-items: center;   /* center everything */
+    gap: 6px;
+  }
+
+  .welcomeText {
+    position: static;      /* remove absolute */
+    text-align: center;    /* center text */
+    font-size: 14px;
+    white-space: normal;
+  }
+
+  .topBar h1 {
+    font-size: 22px;
+    margin: 0;
+  }
+
+  .topActions {
+    position: static;      /* remove absolute */
+    display: flex;
+    justify-content: center; /* center buttons */
+    width: 100%;
+    gap: 8px;
+  }
+
+  .logoutBtn,
+  .exitBtn {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .pollGrid {
+    grid-template-columns: 1fr;
+  }
+
+}

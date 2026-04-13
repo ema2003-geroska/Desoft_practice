@@ -144,7 +144,7 @@ async getMyPolls() {
 async deletePoll(id:string){
   const token = localStorage.getItem('token');
 
-  const res = await fetch(`http://localhost:3000/api/polls/${id}`,{
+  const res = await fetch(`${apiBase()}/api/polls/${id}`,{
     method:'DELETE',
     headers:{
       'Authorization': `Bearer ${token}`

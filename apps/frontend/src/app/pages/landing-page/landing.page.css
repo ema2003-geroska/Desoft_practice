@@ -267,6 +267,26 @@
 :host { height: 100dvh; overflow: hidden; }
 
 
+
+/* Make steps take remaining space and scroll internally */
+.steps {
+  margin-top: 22px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+
+  flex: 1 1 auto;
+  overflow: auto;
+  padding-right: 6px;
+}
+@media (min-width: 769px) {
+  .actions .btn:nth-child(3) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: 220px;
+  }
+}
+
 /* ✅ phone layout: 1 column, smaller spacing */
 @media (max-width: 480px) {
   .heroCard { padding: 16px; }
@@ -291,21 +311,7 @@
   }
 
   .step { padding: 12px; }
-}
-
-/* Make steps take remaining space and scroll internally */
-.steps {
-  margin-top: 22px;
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-
-  flex: 1 1 auto;
-  overflow: auto;
-  padding-right: 6px;
-}
-.actions .btn:nth-child(3) {
-  grid-column: 1 / -1;   /* span full width */
-  justify-self: center;  /* center it */
-  width: 220px;          /* same visual size */
+  .actions .btn:nth-child(3) {
+    width: 100%;   /* same as others */
+  }
 }
