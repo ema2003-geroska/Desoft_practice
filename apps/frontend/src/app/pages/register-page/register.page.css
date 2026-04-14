@@ -16,7 +16,8 @@ margin-bottom:10px;
 font-size:32px;
 font-weight:900;
 background:linear-gradient(90deg,#7c5cff,#6fd3ff);
--webkit-background-clip:text;
+background-clip: text;
+-webkit-background-clip: text;
 -webkit-text-fill-color:transparent;
 }
 

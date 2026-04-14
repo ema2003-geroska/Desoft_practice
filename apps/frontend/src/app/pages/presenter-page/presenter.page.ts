@@ -12,8 +12,6 @@ import { ResultsPieComponent } from '../../shared/results-pie.component';
 import { AuthApiService } from '../../core/auth-api.service';
 import toast from "react-hot-toast";
 
-type ResultRow = { optionId: string; text: string; count: number; percent: number };
-
 @Component({
   standalone: true,
   selector: 'app-presenter',
