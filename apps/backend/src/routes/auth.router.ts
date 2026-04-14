@@ -30,7 +30,7 @@ router.post('/register', async (req,res)=>{
 const token = jwt.sign(
   { 
     id: user._id,
-    email: user.email   // 👈 ADD THIS
+    email: user.email   
   },
   JWT_SECRET
 );
@@ -90,13 +90,9 @@ router.get('/my-polls', authMiddleware, async (req:any,res)=>{
    totalVotes:votes,
    participants:participants.length
   };
-
  })
-
  );
-
  res.json(results);
-
 });
 
 export default router;

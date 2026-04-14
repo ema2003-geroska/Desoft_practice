@@ -40,7 +40,6 @@ constructor(private http: HttpClient) {}
     return res.json();
   }
 
-  // ✅ ADD THIS (this fixes your error)
   async getPoll(code: string, pollId: string) {
     const res = await fetch(
       `${apiBase()}/api/sessions/${encodeURIComponent(code)}/polls/${encodeURIComponent(pollId)}`
@@ -57,7 +56,7 @@ getLastPoll(code: string) {
   optionId: string,
   participantId: string,
   name: string,
-  sessionCode: string // ✅ ADD
+  sessionCode: string 
 ) {
   const res = await fetch(`${apiBase()}/api/polls/${encodeURIComponent(pollId)}/votes`, {
     method: 'POST',
@@ -67,7 +66,7 @@ getLastPoll(code: string) {
       optionId,
       participantId,
       name,
-      sessionCode // ✅ correct
+      sessionCode 
     })
   });
 

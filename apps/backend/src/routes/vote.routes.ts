@@ -2,7 +2,6 @@ import { Router } from 'express';
 import { VoteModel } from '../models/vote.model';
 import { PollModel } from '../models/poll.model';
 import { attachVotesToPoll } from '../utils/poll.utils';
-import { authMiddleware } from '../middleware/auth.middleware';
 
 const router = Router();
 

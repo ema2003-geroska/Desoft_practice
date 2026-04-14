@@ -1,5 +1,4 @@
 import { Injectable } from '@angular/core';
-import { getBestBaseUrl } from './network';
 
 function apiBase() {
   const host = window.location.hostname;

@@ -86,6 +86,5 @@ const PollSchema = new Schema(
   { versionKey: false }
 );
 
-
 export type Poll = InferSchemaType<typeof PollSchema>;
 export const PollModel = mongoose.model('Poll', PollSchema);

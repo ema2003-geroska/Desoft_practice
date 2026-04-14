@@ -60,7 +60,6 @@ throw new Error('Failed to save poll');
 }
 
 return res.json();
-
 }
 
 getUserEmail(): string | null {

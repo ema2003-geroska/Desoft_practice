@@ -1,6 +1,5 @@
 import { Injectable, signal } from '@angular/core';
 import { io, Socket } from 'socket.io-client';
-import { environment } from '../../environments/environment';
 
 type ResultRow = { optionId: string; count: number };
 type CommentRow = { participantId: string; participantName?: string; text: string; createdAt: string };
@@ -8,18 +7,13 @@ type CommentRow = { participantId: string; participantName?: string; text: strin
 @Injectable({ providedIn: 'root' })
 export class RealtimeService {
   private socket: Socket | null = null;
-
   connected = signal(false);
   participantCount = signal(0);
   private serverTimeOffset = signal(0);
   activePoll = signal<any | null>(null);
   comments = signal<CommentRow[]>([]);
   results = signal<ResultRow[]>([]);
-
-  // presenter-controlled flag (per poll)
   resultsShared = signal(false);
-
-  // keep last poll id so we can accept events even after status changes
   private lastPollId = signal<string>('');
 
   //user's name
@@ -28,8 +22,8 @@ on(event: string, handler: (data: any) => void) {
   this.socket?.on(event, handler);
 }
 
-  connect() {
-    if (this.socket) return;
+connect() {
+  if (this.socket) return;
 
  const host = window.location.hostname;
  this.socket = io(`http://${host}:3000`, { transports: ['websocket'] });
