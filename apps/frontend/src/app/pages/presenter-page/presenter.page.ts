@@ -31,6 +31,21 @@ export class PresenterPage implements OnInit, OnDestroy {
   exporting = signal(false);
   private highlightQueue: string[] = [];
   private isHighlighting = false;
+  showComments = signal(false);
+  comments = computed(() => this.realtime.comments());
+  loadingComments = signal(false);
+  resultsShared = computed(() => this.realtime.resultsShared());
+  pollEnded = computed(() => (this.secondsLeft() ?? 1) <= 0);
+  pollSaved = signal(false);
+  showConfirm = signal(false);
+  confirmType = signal<'logout' | 'exit' | null>(null);
+  confirmMessage = signal('');
+  highlightedOption = signal<string | null>(null);
+  hoveredOptionId = signal<string | null>(null);
+  pollEndedMessage = signal(false);
+  nowMs = signal(Date.now());
+  nowTick = signal(0);
+  private clockInterval: any;
 
   poll = computed(() => this.realtime.activePoll());
 
@@ -49,24 +64,6 @@ export class PresenterPage implements OnInit, OnDestroy {
   );
 });
 
-  now = signal(Date.now());
-  private tick: any = null;
-
-  showComments = signal(false);
-  comments = computed(() => this.realtime.comments());
-  loadingComments = signal(false);
-
-  resultsShared = computed(() => this.realtime.resultsShared());
-  pollEnded = computed(() => (this.secondsLeft() ?? 1) <= 0);
-  pollSaved = signal(false);
-
-  showConfirm = signal(false);
-  confirmType = signal<'logout' | 'exit' | null>(null);
-  confirmMessage = signal('');
-  highlightedOption = signal<string | null>(null);
-  hoveredOptionId = signal<string | null>(null);
-  pollEndedMessage = signal(false);
-
   participantsForDisplay = computed(() => {
     return (this.realtime.participants() ?? [])
       .filter(p => !String(p.participantId).startsWith('presenter-'))
@@ -77,13 +74,19 @@ export class PresenterPage implements OnInit, OnDestroy {
       }));
   });
 
-  secondsLeft = computed(() => {
-    const p: any = this.poll();
-    const endsAt = p?.endsAt ? new Date(p.endsAt).getTime() : null;
-    if (!endsAt) return null;
-    const left = Math.ceil((endsAt - this.now()) / 1000);
-    return Math.max(0, left);
-  });
+ secondsLeft = computed(() => {
+  this.nowTick(); // 👈 IMPORTANT reactive trigger
+
+  const p: any = this.poll();
+  const endsAt = p?.endsAt ? new Date(p.endsAt).getTime() : null;
+  if (!endsAt) return null;
+
+  const left = Math.ceil(
+    (endsAt - this.realtime.getServerNow()) / 1000
+  );
+
+  return Math.max(0, left);
+});
 
   isEnded = computed(() => {
     const p: any = this.poll();
@@ -373,6 +376,9 @@ this.realtime.on('poll_updated', (data: any) => {
       } catch {}
     }
   }
+  this.clockInterval = setInterval(() => {
+  this.nowTick.update(v => v + 1);
+}, 250);
 
   // 3️⃣ Fallback to getActivePoll or last poll
  if (!this.realtime.activePoll()) {
@@ -406,10 +412,6 @@ this.realtime.on('poll_updated', (data: any) => {
   } catch (e: any) {
     this.error.set(e?.message ?? 'Session not found');
   }
-
-  // 5️⃣ Start clock tick
-  this.tick = setInterval(() => this.now.set(Date.now()), 250);
-
   // 6️⃣ Handle pending poll save
   const pending = localStorage.getItem('pendingPoll');
   if (pending) {
@@ -486,10 +488,10 @@ private processHighlightQueue() {
     this.showConfirm.set(false);
   }
 
-  ngOnDestroy() {
-    if (this.tick) clearInterval(this.tick);
-    this.realtime.leaveSession();
-  }
+ngOnDestroy() {
+  if (this.clockInterval) clearInterval(this.clockInterval);
+  this.realtime.leaveSession();
+}
 
   exit() {
     this.confirmExit();

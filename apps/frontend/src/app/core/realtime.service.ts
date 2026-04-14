@@ -11,7 +11,7 @@ export class RealtimeService {
 
   connected = signal(false);
   participantCount = signal(0);
-
+  private serverTimeOffset = signal(0);
   activePoll = signal<any | null>(null);
   comments = signal<CommentRow[]>([]);
   results = signal<ResultRow[]>([]);
@@ -27,7 +27,6 @@ export class RealtimeService {
 on(event: string, handler: (data: any) => void) {
   this.socket?.on(event, handler);
 }
-
 
   connect() {
     if (this.socket) return;
@@ -58,7 +57,12 @@ on(event: string, handler: (data: any) => void) {
 
       this.resultsShared.set(!!poll?.resultsShared);
     });
+this.socket.on('server_time', (payload: any) => {
+  const serverNow = Number(payload?.now ?? Date.now());
+  const clientNow = Date.now();
 
+  this.serverTimeOffset.set(serverNow - clientNow);
+});
     // poll ended (do NOT clear activePoll/results)
     this.socket.on('poll_ended', (payload: any) => {
       const incomingId = String(payload?.pollId ?? '');
@@ -157,4 +161,7 @@ this.socket.on('poll:update', (poll: any) => {
     if (!this.socket) return;
     this.socket.emit('leave_session');
   }
+  getServerNow(): number {
+  return Date.now() + this.serverTimeOffset();
+}
 }

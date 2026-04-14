@@ -97,7 +97,8 @@ confirmMessage = signal('');
     const p: any = this.poll();
     const endsAt = p?.endsAt ? new Date(p.endsAt).getTime() : null;
     if (!endsAt) return null;
-    const left = Math.ceil((endsAt - Date.now()) / 1000);
+   const left = Math.ceil(
+  (endsAt - this.realtime.getServerNow()) / 1000);
     return Math.max(0, left);
   });
 

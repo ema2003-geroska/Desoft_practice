@@ -42,6 +42,9 @@ export function setupRealtime(io: Server) {
   socket.data.participantName = name;
 
   socket.join(roomName(code));
+  socket.emit('server_time', {
+  now: Date.now()
+});
 
   if (!participantsBySession.has(code)) {
     participantsBySession.set(code, new Map<string, { name: string; joinedAt: string }>());
