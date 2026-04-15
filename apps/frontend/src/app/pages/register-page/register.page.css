@@ -13,18 +13,24 @@ margin-bottom:10px;
 }
 
 .pulseLogo{
-font-size:32px;
-font-weight:900;
-background:linear-gradient(90deg,#7c5cff,#6fd3ff);
-background-clip: text;
--webkit-background-clip: text;
--webkit-text-fill-color:transparent;
+  font-size:34px;
+  font-weight:900;
+  background:linear-gradient(90deg,#7c5cff,#6fd3ff);
+  background-clip:text;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  transform: translateY(45px);
 }
 
-.tagline{
+.subtitle{
 font-size:13px;
 opacity:.7;
 margin-top:4px;
+}
+
+h2{
+  font-size:28px;   
+  margin:10px 0;
 }
 
 .card{

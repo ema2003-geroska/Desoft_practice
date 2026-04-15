@@ -175,8 +175,7 @@
                 <button (click)="goToHistory()">See Poll History
                </button>
               }
-          <button type="button" class="btn" (click)="exit()">Exit</button>
-        </div>
+         <button type="button" class="btn" (click)="confirmExit()">Exit</button>        </div>
 
       } @else {
         <p class="muted">Waiting for host to start a poll…</p>
@@ -224,13 +223,16 @@
 
 </div>
       }
-      @if(showConfirm()){
-  <div class="modalBackdrop">
+ @if(showConfirm()){
+  <div class="modalBack">
     <div class="modal">
-      <h3>{{confirmMessage()}}</h3>
+      <h3>⚠️ Confirmation</h3>
+      <p>{{ confirmMessage() }}</p>
 
-      <button (click)="handleConfirm()">Yes</button>
-      <button (click)="closeConfirm()">No</button>
+      <div class="modalActions">
+        <button type="button" (click)="handleConfirm()">Yes.</button>
+        <button type="button" (click)="closeConfirm()">No.</button>
+      </div>
     </div>
   </div>
 }
