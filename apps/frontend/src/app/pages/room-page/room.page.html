@@ -104,11 +104,11 @@
                 </p>
 
                 <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
-                  <button type="button" (click)="confirmSubmit()" [disabled]="loadingVote() || isVotingClosed()">
+                  <button type="button" class= "btn-confirm" (click)="confirmSubmit()" [disabled]="loadingVote() || isVotingClosed()">
                     Yes, submit it.
                   </button>
 
-                  <button type="button" (click)="confirmOpen.set(false)" [disabled]="loadingVote()">
+                  <button type="button" class="btn-cancel" (click)="confirmOpen.set(false)" [disabled]="loadingVote()">
                     No, choose other.
                   </button>
                 </div>

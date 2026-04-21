@@ -56,6 +56,25 @@
       border-radius: 16px;
       padding: 12px;
     }
+    .btn-confirm {
+     background: #22c55e;
+     color: white;
+    border: 1px solid rgba(34, 197, 94, 0.5);
+  }
+
+   .btn-confirm:hover {
+     background: #16a34a;
+}
+
+   .btn-cancel {
+    background: #ff5c7a;
+    color: white;
+    border: 1px solid rgba(255, 92, 122, 0.5);
+}
+
+   .btn-cancel:hover {
+    background: #e11d48;
+}
 
     .options.locked {
       filter: blur(1px);
