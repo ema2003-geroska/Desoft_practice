@@ -5,7 +5,7 @@
 
         <!-- Base URL (important for phones) -->
         <div style="margin-top:10px; max-width:520px;">
-          <label>QR Base URL (must be reachable from phones)</label>
+          <label>QR Base URL (must be reachable from other devices).</label>
           <input
             [value]="baseUrl()"
             (input)="baseUrl.set(($any($event.target).value || '').toString().trim())"
