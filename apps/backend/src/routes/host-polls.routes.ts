@@ -8,6 +8,7 @@ import { CommentModel } from '../models/comment.model';
 import { SavedPollModel } from '../models/saved-poll.model';
 import { authMiddleware } from '../middleware/auth.middleware';
 import { attachVotesToPoll } from '../utils/poll.utils';
+import PollAnalytics from '../models/poll-analytics.model';
 
 function roomName(code: string) {
   return `session:${code}`;
@@ -39,6 +40,38 @@ export function createHostPollsRouter(io: Server) {
     poll.status = 'ended';
     poll.endedAt = new Date();
     await poll.save();
+
+   const fullPoll: any = await attachVotesToPoll(poll);
+// total votes
+   const totalVotes = fullPoll.options.reduce(
+   (sum: number, option: any) => {
+    return sum + (option.voters?.length || 0);
+  },
+  0
+);
+
+const totalParticipants = (session.participants ?? []).filter(
+  (p: any) => !String(p.participantId).startsWith('presenter-')
+).length;
+
+const engagementRate = totalParticipants > 0
+  ? Math.round((totalVotes / totalParticipants) * 100)
+  : 0;
+
+console.log('SESSION PARTICIPANTS');
+console.log(session.participants);
+
+console.log('TOTAL PARTICIPANTS', totalParticipants);
+console.log('TOTAL VOTES', totalVotes);
+console.log('ENGAGEMENT RATE', engagementRate);
+
+await PollAnalytics.create({
+  pollId: poll._id,
+  question: poll.question,
+  totalParticipants,
+  totalVotes,
+  engagementRate
+});
 
     // stop any existing timer for this session
     const t = endTimersBySession.get(code);

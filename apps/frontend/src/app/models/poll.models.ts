@@ -40,3 +40,7 @@ export interface Session {
 export interface DashboardData {
   polls: Poll[];
 }
+export interface BestWorstResult {
+  best: PollOption | null;
+  worst: PollOption | null;
+}

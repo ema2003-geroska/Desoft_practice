@@ -10,6 +10,46 @@ function makeCode(len = 6) {
 }
 
 export const sessionsRouter = Router();
+sessionsRouter.post('/sessions/:code/join', async (req, res) => {
+
+  const code = String(req.params.code ?? '')
+    .trim()
+    .toUpperCase();
+
+  const participantId = String(req.body?.participantId ?? '').trim();
+  const name = String(req.body?.name ?? 'Guest').trim();
+
+  // ✅ DO NOT STORE PRESENTER
+  if (participantId.startsWith('presenter-')) {
+    return res.json({ ok: true });
+  }
+
+  const session: any = await SessionModel.findOne({ code });
+
+  if (!session) {
+    return res.status(404).json({
+      message: 'Session not found'
+    });
+  }
+
+  const alreadyJoined = (session.participants || []).some(
+    (p: any) => p.participantId === participantId
+  );
+
+  if (!alreadyJoined) {
+    session.participants.push({
+      participantId,
+      name,
+      joinedAt: new Date()
+    });
+
+    await session.save();
+  }
+
+  return res.json({
+    ok: true
+  });
+});
 
 /**
  * Create a new session (public)
@@ -56,36 +96,6 @@ sessionsRouter.get('/sessions/:code', async (req, res) => {
  */
 sessionsRouter.get('/__sessions_test', (_req, res) => {
   res.json({ ok: true });
-});
-
-/**
- * Get active poll for a session (public)
- */
-sessionsRouter.get('/sessions/:code/active-poll', async (req, res) => {
-  const code = String(req.params.code ?? '').trim().toUpperCase();
-
-  const session: any = await SessionModel.findOne({ code }).lean();
-  if (!session) return res.status(404).json({ message: 'Session not found' });
-
-  if (!session.activePollId) return res.json({ poll: null });
-
-  const poll: any = await PollModel.findById(session.activePollId).lean();
-  if (!poll) return res.json({ poll: null });
-
-  // Only expose if live
-  if (String(poll.status) !== 'live') return res.json({ poll: null });
-
-  return res.json({
-    poll: {
-      id: String(poll._id),
-      question: String(poll.question ?? ''),
-      options: (poll.options ?? []).map((o: any) => ({
-        _id: String(o._id),
-        text: String(o.text ?? '')
-      })),
-      endsAt: poll.endsAt ? new Date(poll.endsAt).toISOString() : null
-    }
-  });
 });
 
 /**

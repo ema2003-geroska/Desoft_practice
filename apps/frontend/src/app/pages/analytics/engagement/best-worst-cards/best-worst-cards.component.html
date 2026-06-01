@@ -1,0 +1,15 @@
+<div class="cards-container">
+
+  <div class="card best" *ngIf="result.best">
+    <h3>🏆 Best Option</h3>
+    <p class="text">{{ result.best.text }}</p>
+    <span class="votes">{{ result.best.votes }} votes</span>
+  </div>
+
+  <div class="card worst" *ngIf="result.worst">
+    <h3>💀 Worst Option</h3>
+    <p class="text">{{ result.worst.text }}</p>
+    <span class="votes">{{ result.worst.votes }} votes</span>
+  </div>
+
+</div>

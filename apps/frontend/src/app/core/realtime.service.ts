@@ -123,11 +123,18 @@ this.socket.on('server_time', (payload: any) => {
     this.participants.set(payload?.participants ?? []);
 });
 
-this.socket.on('poll:update', (poll: any) => {
+this.socket.on('poll_updated', (payload: any) => {
+
+  const poll = payload?.poll;
+
+  if (!poll) return;
+
   this.activePoll.set(poll);
 
-  // ✅ persist
-  localStorage.setItem('activePoll', JSON.stringify(poll));
+  localStorage.setItem(
+    'activePoll',
+    JSON.stringify(poll)
+  );
 
   const rows: ResultRow[] = (poll?.options ?? []).map((opt: any) => ({
     optionId: String(opt._id),
@@ -138,8 +145,13 @@ this.socket.on('poll:update', (poll: any) => {
 });
   }
 
-  joinSession(code: string, participantId: string, name?: string) {
+async joinSession(
+  code: string,
+  participantId: string,
+  name?: string
+) {
   this.connect();
+
   if (!this.socket) return;
 
   const c = String(code ?? '').toUpperCase().trim();
@@ -148,7 +160,50 @@ this.socket.on('poll:update', (poll: any) => {
 
   if (!c || !pid) return;
 
-  this.socket.emit('join_session', { code: c, participantId: pid, name: n });
+  try {
+
+    // ✅ persist participant to backend first
+    const res = await fetch(
+      `http://${window.location.hostname}:3000/api/sessions/${c}/join`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          participantId: pid,
+          name: n
+        })
+      }
+    );
+
+    // ✅ prevent JSON parse crash
+    if (!res.ok) {
+      const text = await res.text();
+
+      console.error(
+        'Failed to join session:',
+        res.status,
+        text
+      );
+
+      return;
+    }
+
+    // optional debug
+    const data = await res.json();
+    console.log('Joined session:', data);
+
+    // ✅ THEN join realtime socket room
+    this.socket.emit('join_session', {
+      code: c,
+      participantId: pid,
+      name: n
+    });
+
+  } catch (err) {
+    console.error('joinSession failed:', err);
+  }
 }
 
   leaveSession() {

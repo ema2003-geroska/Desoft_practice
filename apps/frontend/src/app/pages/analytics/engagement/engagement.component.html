@@ -1,0 +1,40 @@
+<div class="analytics-page">
+
+  <h2>📊 Engagement Analytics</h2>
+
+  <div class="summary-cards">
+
+    <div class="card">
+      <h3>Average Engagement</h3>
+      <p>{{ averageEngagement }}%</p>
+    </div>
+
+    <div class="card">
+      <h3>Most Engaging Poll</h3>
+      <p>{{ mostEngagingPoll }}</p>
+      <strong>{{ highestEngagement }}%</strong>
+    </div>
+
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Question</th>
+        <th>Participants</th>
+        <th>Votes</th>
+        <th>Engagement</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <tr *ngFor="let poll of data">
+        <td>{{ poll.question }}</td>
+        <td>{{ poll.totalParticipants }}</td>
+        <td>{{ poll.totalVotes }}</td>
+        <td>{{ poll.engagementRate }}%</td>
+      </tr>
+    </tbody>
+  </table>
+
+</div>

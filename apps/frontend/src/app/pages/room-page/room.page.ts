@@ -237,7 +237,7 @@ confirmMessage = signal('');
     this.router.navigate(['/']);
   }
 
-  saveNameAndJoin() {
+  async saveNameAndJoin() {
     this.nameError.set(null);
 
     const n = (this.name() ?? '').trim();
@@ -251,8 +251,11 @@ confirmMessage = signal('');
     this.name.set(safe);
     this.namePromptOpen.set(false);
 
-    this.realtime.joinSession(this.code(), this.participantId(), safe);
-  }
+  await this.realtime.joinSession(
+  this.code(),
+  this.participantId(),
+  safe
+);  }
 
   async ngOnInit() {
     const code = String(this.route.snapshot.paramMap.get('code') ?? '').toUpperCase();
@@ -271,10 +274,8 @@ confirmMessage = signal('');
       if (!storedName) {
         this.namePromptOpen.set(true);
       } else {
-        this.realtime.joinSession(code, this.participantId(), storedName);
-      }
-
-      let pollData: any = null;
+         await this.realtime.joinSession(code, this.participantId(),storedName);     
+         }
 
 const active = await this.pollApi.getActivePoll(code);
 

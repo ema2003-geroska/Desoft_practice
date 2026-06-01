@@ -8,6 +8,7 @@ import { HostSharePage } from './pages/host-share-page/host-share.page';
 import { LandingPage } from './pages/landing-page/landing.page';
 import { LoginPage } from './pages/login-page/login.page';
 import { RegisterPage } from './pages/register-page/register.page';
+import { AnalyticsPage } from './pages/analytics/analytics.page';
 
 export const routes: Routes = [
   { path: '', component: LandingPage },
@@ -21,5 +22,6 @@ export const routes: Routes = [
     loadComponent:()=>import('./pages/dashboard-page/dashboard.page').then(m=>m.DashboardPage)},
   {path: 'auth/login', loadComponent:()=>LoginPage},
   {path: 'auth/register', loadComponent:()=>RegisterPage},
+  {path: 'analytics', component: AnalyticsPage},
   { path: '**', redirectTo: '' }
 ];

@@ -5,47 +5,6 @@ import { attachVotesToPoll } from '../utils/poll.utils';
 
 const router = Router();
 
-router.post('/:pollId/votes', async (req, res) => {
-
-    const pollId = req.params.pollId;
-    const { optionId, participantId, name, sessionCode } = req.body;
-
-    if (!pollId || !optionId || !participantId || !sessionCode) {
-      return res.status(400).json({ message: 'Missing fields' });
-    }
-
-const vote = await VoteModel.create({
-  pollId,
-  optionId,
-  participantId,
-  participantName: name || 'Guest',
-  sessionCode
-});
-
-   // 🔥 get poll + option text
-const poll = await PollModel.findById(pollId);
-const option = poll?.options.find(
-  (o: any) => String(o._id) === String(optionId)
-);
-
-// 🔥 attach full poll
-const fullPoll = await attachVotesToPoll(poll);
-
-// 🔥 socket
-const io = req.app.get('io');
-
-// ✅ MAIN UPDATE (chart)
-io.to(`session:${sessionCode}`).emit('poll:update', fullPoll);
-
-// ✅ NEW: vote animation event
-io.to(`session:${sessionCode}`).emit('vote_cast', {
-  participantId,
-  name: name || 'Guest',
-  optionId,
-  optionText: option?.text || ''
-})});
-
-// ✅ CORRECT PLACE
 router.get('/last/:code', async (req, res) => {
   try {
     const { code } = req.params;

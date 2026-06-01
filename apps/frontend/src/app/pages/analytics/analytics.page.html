@@ -1,0 +1,52 @@
+<div class="page">
+
+  <h1>📊 PulseLive Analytics</h1>
+
+  <div class="statsGrid">
+
+    <div class="card">
+      <div class="label">Average Engagement</div>
+      <div class="value">
+        {{ averageEngagement() }}%
+      </div>
+    </div>
+
+    <div class="card" *ngIf="bestPoll()">
+      <div class="label">Most Engaging Poll</div>
+
+      <div class="value small">
+        {{ bestPoll()?.question }}
+      </div>
+
+      <div class="engagement">
+        {{ bestPoll()?.engagementRate }}%
+      </div>
+    </div>
+
+  </div>
+
+  <div class="tableCard">
+
+    <table>
+      <thead>
+        <tr>
+          <th>Question</th>
+          <th>Participants</th>
+          <th>Votes</th>
+          <th>Engagement</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let poll of analytics()">
+          <td>{{ poll.question }}</td>
+          <td>{{ poll.totalParticipants }}</td>
+          <td>{{ poll.totalVotes }}</td>
+          <td>{{ poll.engagementRate }}%</td>
+        </tr>
+      </tbody>
+    </table>
+
+  </div>
+
+</div>
