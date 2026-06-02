@@ -66,31 +66,28 @@ PulseLive is being extended with data mining capabilities to analyze user engage
 ##  Screenshots
 
 ### Landing Page Screen
-![Landing Page Screen](screenshots/landing-page.png)
+![Landing Page](apps/screenshots/landing-page.png)
 
 ### Create Session Page
-![Create Session Page](screenshots/create-session.png)
+![Create Session](apps/screenshots/create-session.png)
 
 ### Create Poll Page
-![Create Poll Page](screenshots/create-poll.png)
-
-### Create Session Page
-![Create Session Page](screenshots/create-session.png)
+![Create Poll](apps/screenshots/create-poll.png)
 
 ### Share QR-code Page
-![Share QR-code Page](screenshots/share-qrcode.png)
+![Share QR-code](apps/screenshots/share-qrcode.png)
 
 ### User (Room) Page
-![User (Room) Page](screenshots/room-option-comment-submit.png)
+![User (Room)](apps/screenshots/room-option-comment-submit.png)
 
 ### Presenter Real-Time Page
-![Presenter Real-Time Page](screenshots/presenter-votes-realtime.png)
+![Presenter Real-Time](apps/screenshots/presenter-votes-realtime.png)
 
 ### Presenter Options Page
-![Presenter Options Page](screenshots/presenter-view-realtime.png)
+![Presenter Options](apps/screenshots/presenter-view-realtime.png)
 
 ### Saved Polls Page
-![Saved Polls Page](screenshots/saved-polls.png)
+![Saved Polls](apps/screenshots/saved-polls.png)
 
 
 # Clone repository
