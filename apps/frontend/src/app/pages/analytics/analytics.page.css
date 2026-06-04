@@ -161,3 +161,33 @@ th {
   line-height: 1.7;
   color: rgba(255,255,255,0.82);
 }
+.distributionRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.bar {
+  flex: 1;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255,255,255,0.08);
+}
+
+.fill {
+  height: 100%;
+}
+
+.high {
+  background: #22c55e;
+}
+
+.medium {
+  background: #f59e0b;
+}
+
+.low {
+  background: #ef4444;
+}

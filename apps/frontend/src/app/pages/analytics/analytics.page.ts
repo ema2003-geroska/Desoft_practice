@@ -89,11 +89,66 @@ export class AnalyticsPage implements OnInit {
 
   bestPoll = computed(() => {
 
-    return [...this.analytics()].sort(
-      (a, b) =>
-        b.engagementRate - a.engagementRate
-    )[0];
-  });
+  return [...this.analytics()]
+    .sort((a, b) => {
+
+      if (b.engagementRate !== a.engagementRate) {
+        return b.engagementRate - a.engagementRate;
+      }
+
+      return b.totalVotes - a.totalVotes;
+    })[0];
+});
+worstPoll = computed(() => {
+
+  return [...this.analytics()]
+    .sort((a, b) => {
+
+      if (a.engagementRate !== b.engagementRate) {
+        return a.engagementRate - b.engagementRate;
+      }
+
+      return a.totalVotes - b.totalVotes;
+    })[0];
+});
+viralPolls = computed(() => {
+
+  return this.analytics().filter(
+    p => p.engagementRate >= 80
+  ).length;
+});
+highEngagement = computed(() =>
+  this.analytics().filter(
+    p => p.engagementRate >= 80
+  ).length
+);
+
+mediumEngagement = computed(() =>
+  this.analytics().filter(
+    p =>
+      p.engagementRate >= 50 &&
+      p.engagementRate < 80
+  ).length
+);
+
+lowEngagement = computed(() =>
+  this.analytics().filter(
+    p => p.engagementRate < 50
+  ).length
+);
+
+rankedPolls = computed(() => {
+
+  return [...this.analytics()]
+    .sort((a, b) => {
+
+      if (b.engagementRate !== a.engagementRate) {
+        return b.engagementRate - a.engagementRate;
+      }
+
+      return b.totalVotes - a.totalVotes;
+    });
+});
 
   averageEngagement = computed(() => {
 

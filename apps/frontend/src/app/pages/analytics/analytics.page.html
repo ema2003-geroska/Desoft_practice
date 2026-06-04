@@ -4,26 +4,55 @@
 
   <div class="statsGrid">
 
-    <div class="card">
-      <div class="label">Average Engagement</div>
-      <div class="value">
-        {{ averageEngagement() }}%
-      </div>
+  <div class="card">
+    <div class="label">Average Engagement</div>
+    <div class="value">
+      {{ averageEngagement() }}%
     </div>
-
-    <div class="card" *ngIf="bestPoll()">
-      <div class="label">Most Engaging Poll</div>
-
-      <div class="value small">
-        {{ bestPoll()?.question }}
-      </div>
-
-      <div class="engagement">
-        {{ bestPoll()?.engagementRate }}%
-      </div>
-    </div>
-
   </div>
+
+  <div class="card">
+    <div class="label">Total Polls</div>
+    <div class="value">
+      {{ totalPolls() }}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">🔥 Viral Polls</div>
+    <div class="value">
+      {{ viralPolls() }}
+    </div>
+  </div>
+
+</div>
+<div class="statsGrid">
+
+  <div class="card" *ngIf="bestPoll()">
+    <div class="label">🏆 Best Poll</div>
+
+    <div class="value small">
+      {{ bestPoll()?.question }}
+    </div>
+
+    <div class="engagement">
+      {{ bestPoll()?.engagementRate }}%
+    </div>
+  </div>
+
+  <div class="card" *ngIf="worstPoll()">
+    <div class="label">💀 Worst Poll</div>
+
+    <div class="value small">
+      {{ worstPoll()?.question }}
+    </div>
+
+    <div class="engagement">
+      {{ worstPoll()?.engagementRate }}%
+    </div>
+  </div>
+
+</div>
 
   <div class="tableCard">
 
@@ -48,5 +77,102 @@
     </table>
 
   </div>
+  <div class="tableCard">
+
+  <h2>Engagement Distribution</h2>
+
+  <div class="distributionRow">
+
+    <span>High (80%+)</span>
+
+    <div class="bar">
+      <div
+        class="fill high"
+        [style.width.%]="
+          totalPolls()
+            ? (highEngagement() / totalPolls()) * 100
+            : 0
+        ">
+      </div>
+    </div>
+
+    <strong>{{ highEngagement() }}</strong>
+
+  </div>
+
+  <div class="distributionRow">
+
+    <span>Medium (50–79%)</span>
+
+    <div class="bar">
+      <div
+        class="fill medium"
+        [style.width.%]="
+          totalPolls()
+            ? (mediumEngagement() / totalPolls()) * 100
+            : 0
+        ">
+      </div>
+    </div>
+
+    <strong>{{ mediumEngagement() }}</strong>
+
+  </div>
+
+  <div class="distributionRow">
+
+    <span>Low (&lt;50%)</span>
+
+    <div class="bar">
+      <div
+        class="fill low"
+        [style.width.%]="
+          totalPolls()
+            ? (lowEngagement() / totalPolls()) * 100
+            : 0
+        ">
+      </div>
+    </div>
+
+    <strong>{{ lowEngagement() }}</strong>
+
+  </div>
+
+</div>
+<div class="tableCard">
+
+  <h2>Poll Ranking</h2>
+
+  <table>
+
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Question</th>
+        <th>Engagement</th>
+      </tr>
+    </thead>
+
+    <tbody>
+
+      <tr
+        *ngFor="
+          let poll of rankedPolls();
+          let i = index
+        ">
+
+        <td>{{ i + 1 }}</td>
+
+        <td>{{ poll.question }}</td>
+
+        <td>{{ poll.engagementRate }}%</td>
+
+      </tr>
+
+    </tbody>
+
+  </table>
+
+</div>
 
 </div>
