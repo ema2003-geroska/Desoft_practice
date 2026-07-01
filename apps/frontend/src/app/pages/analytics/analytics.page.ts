@@ -1,12 +1,19 @@
 import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AnalyticsApiService } from '../../core/analytics-api.service';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, interval } from 'rxjs';
+import { SocketService } from '../../core/socket.service';
+import { ActivatedRoute } from '@angular/router';
 
 type PredictionLevel =
   | 'high'
   | 'medium'
   | 'low';
+
+type TrendDirection =
+  | 'Increasing'
+  | 'Decreasing'
+  | 'Stable';
 
 @Component({
   standalone: true,
@@ -20,32 +27,48 @@ export class AnalyticsPage implements OnInit {
   analytics = signal<any[]>([]);
 
   constructor(
-    private analyticsApi: AnalyticsApiService
+    private analyticsApi: AnalyticsApiService,
+    private socketService: SocketService,
+    private route: ActivatedRoute
+
   ) {}
 
-  async ngOnInit() {
+ async ngOnInit() {
+  this.socketService.connect();
 
-    const data = await firstValueFrom(
-      this.analyticsApi.getEngagementAnalytics()
-    );
+  const sessionCode = localStorage.getItem('sessionCode')!;
+  const participantId = localStorage.getItem('participantId')!;
 
-    // ✅ ADD PREDICTION TO EACH POLL
-   this.analytics.set(
-  (data || []).map((poll: any) => ({
-    ...poll,
-    engagementRate: poll.engagementRate ?? 0,
+  this.socketService.joinSession(sessionCode, participantId);
 
-    prediction: this.predictPollPerformance(
-      poll.engagementRate ?? 0
-    ) ?? {
-      level: 'low',
-      label: 'No Data',
-      confidence: 0,
-      recommendation: ''
-    }
-  }))
-);
-  }
+  await this.loadAnalytics();
+
+  this.socketService.on('vote_cast', () => {
+    this.loadAnalytics();
+  });
+
+  this.socketService.on('poll_updated', () => {
+    this.loadAnalytics();
+  });
+
+  this.socketService.on('poll_ended', () => {
+    this.loadAnalytics();
+  });
+}
+
+async loadAnalytics() {
+  const data = await firstValueFrom(
+    this.analyticsApi.getEngagementAnalytics()
+  );
+
+  this.analytics.set(
+    (data || []).map((poll: any) => ({
+      ...poll,
+      engagementRate: poll.engagementRate ?? 0,
+      prediction: this.predictPollPerformance(poll.engagementRate ?? 0)
+    }))
+  );
+}
 
   // =====================================================
   // PREDICTION ENGINE
@@ -294,7 +317,7 @@ predictionInsight = computed(() => {
     date: new Date(p.createdAt).toLocaleDateString(),
   }));
 });
-trendDirection = computed(() => {
+trendDirection = computed<TrendDirection>(() => {
 
   const trend = this.votingTrend();
 
@@ -307,31 +330,31 @@ trendDirection = computed(() => {
 
   for (let i = 1; i < trend.length; i++) {
 
-    if (
-      trend[i].engagement >
-      trend[i - 1].engagement
-    ) {
+    if (trend[i].engagement > trend[i - 1].engagement) {
       increases++;
     }
 
-    if (
-      trend[i].engagement <
-      trend[i - 1].engagement
-    ) {
+    if (trend[i].engagement < trend[i - 1].engagement) {
       decreases++;
     }
   }
 
   if (increases > decreases) {
-    return '📈 Increasing';
+    return 'Increasing';
   }
 
   if (decreases > increases) {
-    return '📉 Decreasing';
+    return 'Decreasing';
   }
 
-  return '➡️ Stable';
+  return 'Stable';
 });
+trendDirectionMap = {
+  Increasing: '📈 Increasing',
+  Decreasing: '📉 Decreasing',
+  Stable: '➡️ Stable',
+} as const;
+
 trendAverage = computed(() => {
 
   const trend = this.votingTrend();
@@ -389,5 +412,36 @@ chartPath = computed(() => {
       ? `M ${p.x} ${p.y}`
       : ` L ${p.x} ${p.y}`);
   }, '');
+});
+audienceHealthScore = computed(() => {
+
+  const avg = this.averageEngagement();
+
+  const trendBonus =
+    this.trendDirection() === 'Increasing'
+      ? 10
+      : this.trendDirection() === 'Stable'
+      ? 5
+      : 0;
+
+  return Math.min(100, avg + trendBonus);
+});
+nextPollForecast = computed(() => {
+
+  const polls = this.analytics();
+
+  if (polls.length === 0) {
+    return 0;
+  }
+
+  const last3 = polls
+    .slice(-3)
+    .map(p => p.engagementRate);
+
+  const avg =
+    last3.reduce((a,b) => a+b, 0) /
+    last3.length;
+
+  return Math.round(avg);
 });
 }

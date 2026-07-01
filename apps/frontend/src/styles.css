@@ -45,14 +45,77 @@ padding:24px;
 
 /* Mobile responsiveness */
 
-@media(max-width:768px){
+@media (max-width: 1024px) {
 
-.page{
-padding:20px 14px;
+  .page {
+    padding: 28px 16px;
+  }
+
+  .value {
+    font-size: 40px;
+  }
+
+  .trendContent {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .trendSvg {
+    height: 220px;
+  }
 }
+@media (max-width: 768px) {
 
-.card{
-padding:18px;
+  .statsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .predictionGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .value {
+    font-size: 34px;
+  }
+
+  .trendContent {
+    flex-direction: column;
+  }
+
+  .trendSummary {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .tableCard {
+    overflow-x: auto;
+  }
+
+  table {
+    min-width: 600px;
+  }
 }
+@media (max-width: 480px) {
 
+  .page {
+    padding: 16px 10px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .value {
+    font-size: 28px;
+  }
+
+  .engagement {
+    font-size: 16px;
+  }
+
+  th, td {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
 }

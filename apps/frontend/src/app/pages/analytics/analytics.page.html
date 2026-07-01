@@ -5,12 +5,12 @@
   <!-- TOP STATS -->
   <div class="statsGrid">
     <div class="card">
-      <div class="label">Average Engagement</div>
+      <div class="label">📐 Average Engagement</div>
       <div class="value">{{ averageEngagement() }}%</div>
     </div>
 
     <div class="card">
-      <div class="label">Total Polls</div>
+      <div class="label">💯 Total Polls</div>
       <div class="value">{{ totalPolls() }}</div>
     </div>
 
@@ -38,27 +38,47 @@
   </div>
 
   <!-- TABLE -->
-  <div class="tableCard">
-    <table>
-      <thead>
-        <tr>
-          <th>Question</th>
-          <th>Participants</th>
-          <th>Votes</th>
-          <th>Engagement</th>
-        </tr>
-      </thead>
+  <div class="card">
+  <h2>📊 Poll Insights</h2>
 
-      <tbody>
-        <tr *ngFor="let poll of analytics()">
-          <td>{{ poll.question }}</td>
-          <td>{{ poll.totalParticipants }}</td>
-          <td>{{ poll.totalVotes }}</td>
-          <td>{{ poll.engagementRate }}%</td>
-        </tr>
-      </tbody>
-    </table>
+  <div class="pollGrid">
+
+    <div class="pollCard" *ngFor="let poll of analytics()">
+
+      <div class="pollTop">
+        <div class="pollQuestion">
+          {{ poll.question }}
+        </div>
+
+        <span class="badge"
+          [ngClass]="{
+            high: poll.engagementRate >= 80,
+            medium: poll.engagementRate >= 50 && poll.engagementRate < 80,
+            low: poll.engagementRate < 50
+          }">
+          {{ poll.engagementRate }}%
+        </span>
+      </div>
+
+      <div class="pollStats">
+        <div>👥 {{ poll.totalParticipants }} participants</div>
+        <div>🗳️ {{ poll.totalVotes }} votes</div>
+      </div>
+
+      <div class="bar">
+        <div class="fill"
+          [style.width.%]="poll.engagementRate">
+        </div>
+      </div>
+
+      <div class="pollMeta">
+        {{ poll.createdAt | date:'mediumDate' }}
+      </div>
+
+    </div>
+
   </div>
+</div>
 
   <!-- TREND -->
   <div class="card">
@@ -127,7 +147,7 @@
   <!-- DISTRIBUTION -->
   <div class="card">
 
-    <h2>Engagement Distribution</h2>
+    <h2>📊 Engagement Distribution</h2>
 
     <div class="distributionRow">
       <span>High (80%)+</span>
@@ -161,17 +181,33 @@
 
   </div>
 
-  <!-- PREDICTION INSIGHTS -->
+<!-- AUDIENCE HEALTH -->
 <div class="card">
 
-  <h2>Prediction Insights</h2>
+  <h2>🧠 Audience Health & Forecast</h2>
 
-  <div class="predictionRate">
-    {{ highPredictionRate() }}%
-  </div>
+  <div class="predictionGrid">
 
-  <div class="predictionLabel">
-    High Engagement Probability
+    <div class="miniCard">
+      <div class="miniValue">
+        {{ audienceHealthScore() }}%
+      </div>
+
+      <div class="miniLabel">
+        Audience Health Score
+      </div>
+    </div>
+
+    <div class="miniCard">
+      <div class="miniValue">
+        {{ nextPollForecast() }}%
+      </div>
+
+      <div class="miniLabel">
+        Next Poll Forecast
+      </div>
+    </div>
+
   </div>
 
   <div class="predictionStatus">
@@ -179,40 +215,52 @@
   </div>
 
   <p class="predictionText">
-    {{ predictionInsight() }}
+
+    Based on the last
+    <strong>{{ totalPolls() }}</strong>
+    polls, audience participation is currently
+
+    <strong>{{ predictionStatus() }}</strong>.
+
+    The expected engagement for the next poll is
+
+    <strong>{{ nextPollForecast() }}%</strong>.
+
   </p>
 
 </div>
 
   <!-- RANKING -->
-<div class="tableCard">
+<div class="card">
+  <h2>🏆 Poll Leaderboard</h2>
 
-  <h2>Poll Ranking</h2>
+  <div class="leaderboard">
 
-  <table>
+    <div class="leaderCard"
+      *ngFor="let poll of rankedPolls(); let i = index">
 
-    <thead>
-      <tr>
-        <th>#</th>
-        <th>Question</th>
-        <th>Engagement</th>
-      </tr>
-    </thead>
+      <div class="rankIcon">
+        <span *ngIf="i === 0">🥇</span>
+        <span *ngIf="i === 1">🥈</span>
+        <span *ngIf="i === 2">🥉</span>
+        <span *ngIf="i > 2">{{ i + 1 }}</span>
+      </div>
 
-    <tbody>
-      <tr *ngFor="let poll of rankedPolls(); let i = index">
+      <div class="leaderContent">
+        <div class="title">{{ poll.question }}</div>
 
-        <td>{{ i + 1 }}</td>
+        <div class="meta">
+          {{ poll.totalVotes }} votes • {{ poll.totalParticipants }} users
+        </div>
+      </div>
 
-        <td>{{ poll.question }}</td>
+      <div class="score">
+        {{ poll.engagementRate }}%
+      </div>
 
-        <td>{{ poll.engagementRate }}%</td>
+    </div>
 
-      </tr>
-    </tbody>
-
-  </table>
-
+  </div>
 </div>
 
 </div>
