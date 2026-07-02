@@ -113,4 +113,4 @@ ng serve
 
 # Author
 Ema Gjeroska
-LinkedIn: https://www.linkedin.com/in/emageroska/?isSelfProfile=false
+LinkedIn: https://www.linkedin.com/in/emageroska/
