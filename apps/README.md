@@ -116,4 +116,4 @@ ng serve
 
 # Author
 Ema Gjeroska
-LinkedIn: https://www.linkedin.com/in/emageroska/?isSelfProfile=false
+LinkedIn Profile: https://www.linkedin.com/in/emageroska/
